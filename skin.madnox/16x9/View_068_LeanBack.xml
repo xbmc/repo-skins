@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<includes>
+	<!-- ============================================================ -->
+	<!--  LEAN-BACK — View 068                                        -->
+	<!--  Browsing: full-bleed fanart (or the TRAILER as the          -->
+	<!--  background, Netflix-TV style), info on the left, poster row -->
+	<!--  along the bottom.                                           -->
+	<!--  Idle (no input for 8s while the row has focus): every bit   -->
+	<!--  of interface fades away - including the window's top bar    -->
+	<!--  (MyVideoNav TopBar visible param) and the floor - leaving   -->
+	<!--  the art slowly zooming (or the trailer playing full screen) -->
+	<!--  with a small logo and the time. Any key brings it back.     -->
+	<!-- ============================================================ -->
+	<expression name="View68Idle">Control.HasFocus(68) + System.IdleTime(8) + !Skin.HasSetting(View68DisableIdle)</expression>
+
+	<include name="View68LeanBack">
+		<!-- Mouse catcher: stops the trailer when the mouse leaves the view (see Includes_Views.xml) -->
+		<include content="ViewTrailerMouseCatcher">
+			<param name="id">68</param>
+		</include>
+		<!-- Floor (also hidden while idle) -->
+		<include content="Floor">
+			<param name="visible">[Skin.HasSetting(View68HideFloor) | $EXP[View68Idle]] + Control.IsVisible(68)</param>
+			<param name="highlight">FloorHighlightRight</param>
+		</include>
+
+		<!-- ── Background: fanart, slow Ken Burns zoom while idle ── -->
+		<control type="group">
+			<visible>Control.IsVisible(68)</visible>
+			<include>AnimationVisibleFade</include>
+			<include>AnimationWindowFade</include>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture>colors/black.png</texture>
+			</control>
+			<control type="image">
+				<visible>!ListItem.IsParentFolder</visible>
+				<include>FullScreenDimensions</include>
+				<texture background="true">$VAR[FanartVar]</texture>
+				<aspectratio>scale</aspectratio>
+				<fadetime>600</fadetime>
+				<animation type="Conditional" condition="[$EXP[View68Idle]] + $EXP[MotionFull]" reversible="false">
+					<effect type="zoom" start="100" end="114" center="auto" time="30000" tween="sine" easing="inout" />
+				</animation>
+				<animation type="Conditional" reversible="false" condition="[$EXP[View68Idle]] + $EXP[MotionReduced]"><effect type="zoom" start="100" end="114" center="auto" tween="sine" easing="inout" time="1" /></animation>
+				<animation type="Conditional" reversible="false" condition="[$EXP[View68Idle]] + $EXP[MotionStill]"><effect type="zoom" start="100" end="114" center="auto" tween="sine" easing="inout" time="1" /></animation>
+			</control>
+		</control>
+
+		<!-- ── Trailer as the background (full screen, under the interface) ── -->
+		<control type="group">
+			<visible>Control.IsVisible(68) + !String.IsEmpty(Window(Home).Property(IsPlayingTrailer))</visible>
+			<animation effect="fade" start="0" end="100" time="600" condition="$EXP[MotionNotStill]">Visible</animation>
+			<animation effect="fade" start="100" end="0" time="300" condition="$EXP[MotionNotStill]">Hidden</animation>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture>colors/black.png</texture>
+			</control>
+			<control type="videowindow">
+				<include>FullScreenDimensions</include>
+			</control>
+		</control>
+
+		<!-- ── Everything below fades out when idle ── -->
+		<control type="group">
+			<visible>Control.IsVisible(68)</visible>
+			<animation type="Conditional" condition="[$EXP[View68Idle]] + $EXP[MotionNotStill]" reversible="true">
+				<effect type="fade" start="100" end="0" time="900" />
+			</animation>
+			<animation type="Conditional" reversible="true" condition="[$EXP[View68Idle]] + $EXP[MotionStill]"><effect type="fade" start="100" end="0" time="1" /></animation>
+
+			<!-- Shading for the text and the row -->
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>1300</width>
+				<height>1080</height>
+				<texture colordiffuse="E6000000">panels/kodiflix-gradient.png</texture>
+				<aspectratio>stretch</aspectratio>
+			</control>
+			<control type="image">
+				<left>0</left>
+				<top>560</top>
+				<width>1920</width>
+				<height>520</height>
+				<texture colordiffuse="F2000000">panels/background-gradient.png</texture>
+				<aspectratio>stretch</aspectratio>
+			</control>
+
+			<!-- Disc art (disc-art pass, revised 2026-10-03 like Ambient): small disc on the flags line, centred over the last full poster column (x1736 = 70 + 8*196 + 98; your mock-up) -->
+			<include content="PackDisc">
+				<param name="id">68</param>
+				<param name="left">1656</param>
+				<param name="top">570</param>
+				<param name="size">160</param>
+				<param name="slide">-40,0</param>
+				<param name="delay">400</param>
+			</include>
+			<!-- Info -->
+			<control type="group">
+				<visible>!ListItem.IsParentFolder</visible>
+				<include content="AnimationSlideLeftWindow">
+					<param name="slide">500</param>
+				</include>
+				<control type="image">
+					<visible>!String.IsEmpty(ListItem.Art(clearlogo)) | !String.IsEmpty(ListItem.Art(tvshow.clearlogo)) | !String.IsEmpty(ListItem.Art(artist.clearlogo))</visible>
+					<left>80</left>
+					<top>120</top>
+					<width>680</width>
+					<height>210</height>
+					<texture>$VAR[ClearLogoVar]</texture>
+					<aspectratio align="left" aligny="bottom">keep</aspectratio>
+					<fadetime>TextureFadeTime</fadetime>
+				</control>
+				<control type="label">
+					<visible>String.IsEmpty(ListItem.Art(clearlogo)) + String.IsEmpty(ListItem.Art(tvshow.clearlogo)) + String.IsEmpty(ListItem.Art(artist.clearlogo))</visible>
+					<left>80</left>
+					<top>120</top>
+					<width>950</width>
+					<height>210</height>
+					<font>Font32_Bold</font>
+					<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+					<shadowcolor>ff000000</shadowcolor>
+					<aligny>bottom</aligny>
+					<wrapmultiline>true</wrapmultiline>
+					<label>$VAR[SpoilerLabelVar]</label>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>348</top>
+					<width>950</width>
+					<height>36</height>
+					<font>Font28_Cond_Bold</font>
+					<textcolor>$VAR[ModernTextDDVar]</textcolor>
+					<shadowcolor>ff000000</shadowcolor>
+					<aligny>center</aligny>
+					<label>$VAR[PackMetaVar]</label>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>386</top>
+					<width>950</width>
+					<height>30</height>
+					<font>Font26_Cond_07</font>
+					<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+					<shadowcolor>ff000000</shadowcolor>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Genre]</label>
+				</control>
+				<control type="textbox">
+					<left>80</left>
+					<top>430</top>
+					<width>900</width>
+					<height>170</height>
+					<font>Font26_Reg</font>
+					<textcolor>$VAR[ModernTextDDVar]</textcolor>
+					<shadowcolor>ff000000</shadowcolor>
+					<label>$VAR[ViewPlotVar]</label>
+					<include>AutoScrollPlot</include>
+				</control>
+				<!-- Flags (adapted from View 059: left-aligned under the plot) -->
+				<!-- Movies / Episodes / Music Videos -->
+				<control type="grouplist">
+					<visible>!ListItem.IsParentFolder + [Container.Content(movies) | Container.Content(episodes) | Container.Content(musicvideos)]</visible>
+					<top>610</top>
+					<left>80</left>
+					<width>1300</width>
+					<height>80</height>
+					<align>left</align>
+					<itemgap>20</itemgap>
+					<orientation>horizontal</orientation>
+					<usecontrolcoords>true</usecontrolcoords>
+					<!-- Studio -->
+					<control type="image">
+						<visible>!ListItem.IsCollection</visible>
+						<bordersize>0,5,0,10</bordersize>
+						<texture>$VAR[StudioIconsVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- MPAA -->
+					<control type="image">
+						<visible>!ListItem.IsCollection</visible>
+						<texture>$VAR[MediaFlagsPathVar]mpaa/$VAR[RatingFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Aspect Ratio -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.VideoAspect)</visible>
+						<texture>$VAR[MediaFlagsPathVar]videoaspect/$VAR[MediaFlagsPathExpandedAspectRatioVar]$INFO[ListItem.VideoAspect,,.png]</texture>
+						<include>MediaFlagImageAspect</include>
+					</control>
+					<!-- Source / Format -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.VideoCodec)</visible>
+						<texture>$VAR[VideoFormatFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Resolution -->
+					<include>ResolutionFlags</include>
+					<!-- Audio Codec -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.AudioCodec)</visible>
+						<texture>$VAR[AudioCodecFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Audio Channels -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.AudioChannels)</visible>
+						<texture>$VAR[MediaFlagsPathVar]$INFO[ListItem.AudioChannels,audiochannels/,.png]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Language flags -->
+					<include>LanguageFlags</include>
+					<!-- CC ICON -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.SubtitleLanguage)</visible>
+						<texture>$VAR[MediaFlagsPathVar]cc.png</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- SUBTITLE LANGUAGES -->
+					<include>SubtitleFlags</include>
+				</control>
+
+				<!-- TV Shows / Seasons -->
+				<control type="grouplist">
+					<visible>!ListItem.IsParentFolder + [Container.Content(tvshows) | Container.Content(seasons)]</visible>
+					<top>610</top>
+					<left>80</left>
+					<width>1300</width>
+					<height>80</height>
+					<align>left</align>
+					<itemgap>20</itemgap>
+					<orientation>horizontal</orientation>
+					<usecontrolcoords>true</usecontrolcoords>
+					<control type="image">
+						<bordersize>0,5,0,10</bordersize>
+						<texture>$VAR[StudioIconsVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<control type="image">
+						<texture>$VAR[MediaFlagsPathVar]mpaa/$VAR[RatingFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- CC ICON -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.SubtitleLanguage)</visible>
+						<texture>$VAR[MediaFlagsPathVar]cc.png</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- SUBTITLE LANGUAGES -->
+					<include>SubtitleFlags</include>
+					<control type="label">
+						<visible>!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Next_Aired)) | !String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Last_Aired))</visible>
+						<top>-2</top>
+						<!-- Fit the text (max 2 slots); left-aligned or Kodi aligns inside the max and spills onto the next flag -->
+						<width max="251">auto</width>
+						<align>left</align>
+						<include>MediaFlagLabelFull</include>
+						<label>$VAR[TVShowAirDateLabelVar]</label>
+					</control>
+					<control type="label">
+						<visible>!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Status))</visible>
+						<width>135.5</width>
+						<include>MediaFlagLabel</include>
+						<label>$VAR[NextAiredStatusLabelVar]</label>
+					</control>
+					<control type="image">
+						<visible>!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Status))</visible>
+						<left>-155.5</left>
+						<width>135.5</width>
+						<include>MediaFlagImage</include>
+						<texture>$VAR[MediaFlagsPathVar]nextaired/$INFO[Window(Home).Property(TMDbHelper.ListItem.Status)].png</texture>
+					</control>
+				</control>
+			</control>
+
+			<!-- Poster row -->
+			<control type="group">
+				<include>AnimationZoomWindow</include>
+				<include>AnimationZoomVisible</include>
+				<control type="list" id="68">
+					<left>70</left>
+					<top>770</top>
+					<width>1800</width>
+					<height>290</height>
+					<onfocus>RunScript(script.skin.madnox, action=trailer_rolling)</onfocus>
+					<!-- Global Collection View Sync: backup enforcer fires when list gains focus -->
+					<onfocus>RunScript(script.skin.madnox, action=collection_view_sync, mode=focus)</onfocus>
+					<onleft>9050</onleft>
+					<onup>9050</onup>
+					<ondown>6068</ondown>
+					<pagecontrol>6068</pagecontrol>
+					<include>ContainerScrollTime</include>
+					<viewtype label="$LOCALIZE[31614]">bigicon</viewtype>
+					<orientation>horizontal</orientation>
+					<itemlayout height="290" width="196">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDim</include>
+						<control type="group">
+							<visible>![Container.Content(artists) | Container.Content(albums) | Container.Content(songs)]</visible>
+							<left>8</left>
+							<top>10</top>
+							<width>180</width>
+							<height>270</height>
+							<colordiffuse>BBFFFFFF</colordiffuse>
+							<include content="ViewArtwork">
+								<param name="aspect">scale</param>
+								<param name="texturefadetime">0</param>
+								<param name="watchedstatusvisible">!Skin.HasSetting(View68DisableWatchedStatus)</param>
+							</include>
+							<include content="Object_ProgressBar">
+								<param name="left" value="18" />
+								<param name="right" value="18" />
+								<param name="bottom" value="18" />
+								<param name="height" value="6" />
+							</include>
+						</control>
+						<control type="group">
+							<visible>[Container.Content(artists) | Container.Content(albums) | Container.Content(songs)]</visible>
+							<left>8</left>
+							<top>100</top>
+							<width>180</width>
+							<height>180</height>
+							<colordiffuse>BBFFFFFF</colordiffuse>
+							<include content="ViewArtwork">
+								<param name="aspect">scale</param>
+								<param name="art">$VAR[PackCoverVar]</param>
+								<param name="diffuse">diffuse/rounded5-180x180.png</param>
+								<param name="texturefadetime">0</param>
+								<param name="watchedstatusvisible">!Skin.HasSetting(View68DisableWatchedStatus)</param>
+							</include>
+							<include content="Object_ProgressBar">
+								<param name="left" value="18" />
+								<param name="right" value="18" />
+								<param name="bottom" value="18" />
+								<param name="height" value="6" />
+							</include>
+						</control>
+					</control>
+</itemlayout>
+					<focusedlayout height="290" width="196">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDimFocused</include>
+						<control type="group">
+							<visible>![Container.Content(artists) | Container.Content(albums) | Container.Content(songs)]</visible>
+							<left>8</left>
+							<top>10</top>
+							<width>180</width>
+							<height>270</height>
+							<camera x="90" y="135" />
+							<animation effect="zoom" start="100" end="108" center="auto" time="240" condition="$EXP[MotionFull]">focus</animation>
+							<animation effect="zoom" start="108" end="100" center="auto" time="240" condition="$EXP[MotionFull]">unfocus</animation>
+							<control type="image">
+								<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="10">buttons/thumb-select-focus.png</texture>
+							</control>
+							<include content="ViewArtwork">
+								<param name="aspect">scale</param>
+								<param name="texturefadetime">0</param>
+								<param name="watchedstatusvisible">!Skin.HasSetting(View68DisableWatchedStatus)</param>
+							</include>
+							<include content="Object_ProgressBar">
+								<param name="left" value="18" />
+								<param name="right" value="18" />
+								<param name="bottom" value="18" />
+								<param name="height" value="6" />
+							</include>
+						</control>
+						<control type="group">
+							<visible>[Container.Content(artists) | Container.Content(albums) | Container.Content(songs)]</visible>
+							<left>8</left>
+							<top>100</top>
+							<width>180</width>
+							<height>180</height>
+							<camera x="90" y="90" />
+							<animation effect="zoom" start="100" end="108" center="auto" time="240" condition="$EXP[MotionFull]">focus</animation>
+							<animation effect="zoom" start="108" end="100" center="auto" time="240" condition="$EXP[MotionFull]">unfocus</animation>
+							<control type="image">
+								<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="10">buttons/thumb-select-focus.png</texture>
+							</control>
+							<include content="ViewArtwork">
+								<param name="aspect">scale</param>
+								<param name="art">$VAR[PackCoverVar]</param>
+								<param name="diffuse">diffuse/rounded5-180x180.png</param>
+								<param name="texturefadetime">0</param>
+								<param name="watchedstatusvisible">!Skin.HasSetting(View68DisableWatchedStatus)</param>
+							</include>
+							<include content="Object_ProgressBar">
+								<param name="left" value="18" />
+								<param name="right" value="18" />
+								<param name="bottom" value="18" />
+								<param name="height" value="6" />
+							</include>
+						</control>
+					</control>
+</focusedlayout>
+				</control>
+				<include content="ViewCoverFlowScrollBar">
+					<param name="id">68</param>
+					<param name="top">1040</param>
+					<param name="left">70</param>
+					<param name="width">1800</param>
+				</include>
+			</control>
+		</control>
+
+		<!-- ── Idle overlay: small logo + the time ── -->
+		<control type="group">
+			<visible>Control.IsVisible(68) + !ListItem.IsParentFolder</visible>
+			<animation type="Conditional" condition="[!$EXP[View68Idle]] + $EXP[MotionNotStill]" reversible="true">
+				<effect type="fade" start="100" end="0" time="600" />
+			</animation>
+			<animation type="Conditional" reversible="true" condition="[!$EXP[View68Idle]] + $EXP[MotionStill]"><effect type="fade" start="100" end="0" time="1" /></animation>
+			<control type="image">
+				<left>0</left>
+				<top>780</top>
+				<width>1920</width>
+				<height>300</height>
+				<texture colordiffuse="99000000">panels/background-gradient.png</texture>
+				<aspectratio>stretch</aspectratio>
+			</control>
+			<control type="image">
+				<visible>!String.IsEmpty(ListItem.Art(clearlogo)) | !String.IsEmpty(ListItem.Art(tvshow.clearlogo)) | !String.IsEmpty(ListItem.Art(artist.clearlogo))</visible>
+				<left>80</left>
+				<top>900</top>
+				<width>380</width>
+				<height>120</height>
+				<texture>$VAR[ClearLogoVar]</texture>
+				<aspectratio align="left" aligny="bottom">keep</aspectratio>
+			</control>
+			<control type="label">
+				<visible>String.IsEmpty(ListItem.Art(clearlogo)) + String.IsEmpty(ListItem.Art(tvshow.clearlogo)) + String.IsEmpty(ListItem.Art(artist.clearlogo))</visible>
+				<left>80</left>
+				<top>950</top>
+				<width>900</width>
+				<height>70</height>
+				<font>Font30_Bold</font>
+				<textcolor>$VAR[ModernTextDDVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>bottom</aligny>
+				<label>$VAR[SpoilerLabelVar]</label>
+			</control>
+			<control type="label">
+				<right>60</right>
+				<top>40</top>
+				<width>400</width>
+				<height>50</height>
+				<font>Font30_Cond</font>
+				<textcolor>$VAR[ModernSubBBVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<align>right</align>
+				<aligny>center</aligny>
+				<label>$INFO[System.Time]</label>
+			</control>
+		</control>
+	</include>
+</includes>

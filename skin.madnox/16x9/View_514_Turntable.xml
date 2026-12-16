@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<includes>
+	<!-- ============================================================ -->
+	<!--  TURNTABLE — View 514 (music: albums)                        -->
+	<!--  Deck (left): album cover with a record behind it. When you  -->
+	<!--  settle on an album the record slides out to the right and   -->
+	<!--  spins; while scrolling (Container(514).Scrolling) it tucks  -->
+	<!--  back behind the cover. The record is the album's discart,   -->
+	<!--  or Madnox's vinyl (thumbs/disc/vinyl.png) with the album    -->
+	<!--  cover printed on its label (diffuse/disc.png circle mask).  -->
+	<!--  Right: artist, album, meta, label, tracklist (list 5141,    -->
+	<!--  content musicdb://albums/<DBID>/, sorted by track; the      -->
+	<!--  playing track is lit). Bottom: album row (list 514).        -->
+	<!--  Everything outside the album row reads Container(514).ListItem so moving into the tracklist doesn't turn the deck into the song. -->
+	<!--  Deck geometry: cover x100 y150 520x520; record 500x500,     -->
+	<!--  tucked at x110, out at x370 (slide 260).                    -->
+	<!-- ============================================================ -->
+	<!-- Spin only while this album is the one playing (paused / other album = record sits still) -->
+	<expression name="View514Spinning">Player.HasAudio + !Player.Paused + String.IsEqual(Container(514).ListItem.Album,MusicPlayer.Album) + String.IsEqual(Container(514).ListItem.Artist,MusicPlayer.Artist)</expression>
+	<expression name="View514Settled">!Container(514).Scrolling + !Container(514).ListItem.IsParentFolder</expression>
+
+	<!-- "1 track" / "N tracks" -->
+	<variable name="View514TrackCountVar">
+		<value condition="Integer.IsEqual(Container(5141).NumItems,1)">  ·  1 $LOCALIZE[31625]</value>
+		<value condition="Integer.IsGreater(Container(5141).NumItems,1)">  ·  $INFO[Container(5141).NumItems] $LOCALIZE[31622]</value>
+	</variable>
+
+	<!-- One tracklist row -->
+	<include name="View514Track">
+		<definition>
+			<control type="label">
+				<left>10</left>
+				<width>60</width>
+				<height>42</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$PARAM[numcolor]</textcolor>
+				<align>right</align>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.TrackNumber]</label>
+			</control>
+			<control type="label">
+				<left>96</left>
+				<right>110</right>
+				<height>42</height>
+				<font>Font26_Reg</font>
+				<textcolor>$PARAM[titlecolor]</textcolor>
+				<aligny>center</aligny>
+				<label>$VAR[SpoilerTitleVar]</label>
+			</control>
+			<control type="label">
+				<right>12</right>
+				<width>100</width>
+				<height>42</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$PARAM[numcolor]</textcolor>
+				<align>right</align>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.Duration]</label>
+			</control>
+		</definition>
+	</include>
+
+	<include name="View514Turntable">
+		<!-- Floor -->
+		<include content="Floor">
+			<param name="visible">Skin.HasSetting(View514HideFloor) + Control.IsVisible(514)</param>
+			<param name="highlight">FloorHighlightRight</param>
+		</include>
+
+		<!-- ── Background: the artist's fanart, faint, warm-dark ── -->
+		<control type="group">
+			<visible>Control.IsVisible(514)</visible>
+			<include>AnimationVisibleFade</include>
+			<include>AnimationWindowFade</include>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture colordiffuse="FF0E0B0C">colors/white.png</texture>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture background="true" colordiffuse="50FFFFFF">$INFO[Container(514).ListItem.Art(artist.fanart)]</texture>
+				<aspectratio>scale</aspectratio>
+				<fadetime>600</fadetime>
+			</control>
+			<control type="image">
+				<left>0</left>
+				<top>680</top>
+				<width>1920</width>
+				<height>400</height>
+				<texture colordiffuse="E6000000">panels/background-gradient.png</texture>
+				<aspectratio>stretch</aspectratio>
+			</control>
+		</control>
+
+		<!-- ── Deck ── -->
+		<control type="group">
+			<visible>Control.IsVisible(514) + !Container(514).ListItem.IsParentFolder</visible>
+			<include content="AnimationSlideLeftWindow">
+				<param name="slide">600</param>
+			</include>
+
+			<!-- The record: slides out from behind the cover once settled, and spins -->
+			<control type="group">
+				<left>110</left>
+				<top>160</top>
+				<width>500</width>
+				<height>500</height>
+				<animation type="Conditional" condition="[$EXP[View514Settled]] + $EXP[MotionFull]" reversible="true">
+					<effect type="slide" end="260,0" time="700" delay="250" tween="cubic" easing="out" />
+				</animation>
+				<animation type="Conditional" reversible="true" condition="[$EXP[View514Settled]] + $EXP[MotionReduced]"><effect type="slide" end="260,0" tween="cubic" easing="out" time="1" /></animation>
+				<animation type="Conditional" reversible="true" condition="[$EXP[View514Settled]] + $EXP[MotionStill]"><effect type="slide" end="260,0" tween="cubic" easing="out" time="1" /></animation>
+				<control type="group">
+					<animation effect="rotate" end="-360" center="auto" time="8000" loop="true" condition="[$EXP[View514Settled] + $EXP[View514Spinning] + !Skin.HasSetting(View514NoSpin)] + $EXP[MotionFull]">Conditional</animation>
+					<!-- Album's own disc art -->
+					<control type="image">
+						<visible>!String.IsEmpty(Container(514).ListItem.Art(discart))</visible>
+						<texture background="true">$INFO[Container(514).ListItem.Art(discart)]</texture>
+						<aspectratio>keep</aspectratio>
+					</control>
+					<!-- Madnox vinyl with the cover as its label -->
+					<control type="group">
+						<visible>String.IsEmpty(Container(514).ListItem.Art(discart))</visible>
+						<control type="image">
+							<texture>thumbs/disc/vinyl.png</texture>
+							<aspectratio>keep</aspectratio>
+						</control>
+						<control type="image">
+							<left>145</left>
+							<top>145</top>
+							<width>210</width>
+							<height>210</height>
+							<texture background="true" diffuse="diffuse/disc.png">$INFO[Container(514).ListItem.Art(thumb)]</texture>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+						</control>
+						<!-- spindle hole -->
+						<control type="image">
+							<left>243</left>
+							<top>243</top>
+							<width>14</width>
+							<height>14</height>
+							<texture colordiffuse="FF0E0B0C" diffuse="diffuse/disc.png">colors/white.png</texture>
+						</control>
+					</control>
+				</control>
+			</control>
+
+			<!-- The sleeve -->
+			<control type="group">
+				<left>100</left>
+				<top>150</top>
+				<width>520</width>
+				<height>520</height>
+				<control type="image">
+					<bordersize>10</bordersize>
+					<texture colordiffuse="ff000000" border="10">buttons/thumb-select-focus.png</texture>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>10</top>
+					<width>500</width>
+					<height>500</height>
+					<texture background="true" diffuse="diffuse/rounded5-420x420.png" fallback="DefaultAlbumCover.png">$INFO[Container(514).ListItem.Art(thumb)]</texture>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<fadetime>TextureFadeTime</fadetime>
+				</control>
+				<control type="image">
+					<texture border="20">thumbs/overlay.png</texture>
+				</control>
+			</control>
+		</control>
+
+		<!-- ── Album info + tracklist ── -->
+		<control type="group">
+			<visible>Control.IsVisible(514) + !Container(514).ListItem.IsParentFolder</visible>
+			<include content="AnimationSlideRightWindow">
+				<param name="slide">600</param>
+			</include>
+			<control type="label">
+				<left>940</left>
+				<top>140</top>
+				<width>900</width>
+				<height>40</height>
+				<font>Font30_Cond</font>
+				<textcolor>$VAR[ModernSubBBVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[Container(514).ListItem.Artist]</label>
+			</control>
+			<control type="label">
+				<left>940</left>
+				<top>182</top>
+				<width>900</width>
+				<height>62</height>
+				<font>Font44_Bold</font>
+				<textcolor>$VAR[ModernTextFFVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[Container(514).ListItem.Label]</label>
+			</control>
+			<control type="label">
+				<left>940</left>
+				<top>250</top>
+				<width>900</width>
+				<height>34</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[Container(514).ListItem.Year]$VAR[View514TrackCountVar]$INFO[Container(514).ListItem.Duration,  ·  ,]$INFO[Container(514).ListItem.Genre,  ·  ,]</label>
+			</control>
+			<control type="label">
+				<left>940</left>
+				<top>284</top>
+				<width>900</width>
+				<height>30</height>
+				<font>Font25_Reg</font>
+				<textcolor>$VAR[ModernSub88Var]</textcolor>
+				<aligny>center</aligny>
+				<label>$INFO[Container(514).ListItem.Property(Album_Label)]</label>
+			</control>
+			<control type="image">
+				<left>940</left>
+				<top>326</top>
+				<width>900</width>
+				<height>2</height>
+				<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/separator.png</texture>
+			</control>
+			<!-- Tracklist. Kodi only loads a visible container, so no "has items" visibility test here. -->
+			<control type="list" id="5141">
+				<visible>!Skin.HasSetting(View514HideTracklist)</visible>
+				<left>930</left>
+				<top>336</top>
+				<width>920</width>
+				<height>420</height>
+				<onleft>514</onleft>
+				<ondown>514</ondown>
+				<orientation>vertical</orientation>
+				<itemlayout height="42" width="920">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDim</include>
+					<control type="group">
+						<visible>![Player.HasAudio + String.IsEqual(ListItem.Title,MusicPlayer.Title) + String.IsEqual(ListItem.Album,MusicPlayer.Album)]</visible>
+						<include content="View514Track">
+							<param name="numcolor">77FFFFFF</param>
+							<param name="titlecolor">DDFFFFFF</param>
+						</include>
+					</control>
+					<control type="group">
+						<visible>Player.HasAudio + String.IsEqual(ListItem.Title,MusicPlayer.Title) + String.IsEqual(ListItem.Album,MusicPlayer.Album)</visible>
+						<include content="View514Track">
+							<param name="numcolor">$VAR[PanelHighlightColorVar]</param>
+							<param name="titlecolor">$VAR[PanelHighlightColorVar]</param>
+						</include>
+					</control>
+				</control>
+</itemlayout>
+				<focusedlayout height="42" width="920">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDimFocused</include>
+					<control type="image">
+						<texture border="10" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/list-select-focus.png</texture>
+						<visible>Control.HasFocus(5141)</visible>
+					</control>
+					<include content="View514Track">
+						<param name="numcolor">DDFFFFFF</param>
+						<param name="titlecolor">FFFFFFFF</param>
+					</include>
+				</control>
+</focusedlayout>
+				<content sortby="track" sortorder="ascending">musicdb://albums/$INFO[Container(514).ListItem.DBID]/</content>
+			</control>
+		</control>
+
+		<!-- ── Album row ── -->
+		<control type="group">
+			<visible>Control.IsVisible(514)</visible>
+			<include>AnimationZoomWindow</include>
+			<include>AnimationZoomVisible</include>
+			<control type="list" id="514">
+				<left>80</left>
+				<top>796</top>
+				<width>1760</width>
+				<height>250</height>
+				<!-- Global Collection View Sync: backup enforcer fires when list gains focus -->
+				<onfocus>RunScript(script.skin.madnox, action=collection_view_sync, mode=focus)</onfocus>
+				<!-- Now Playing card: show the vinyl (MyMusicNav onload clears it) -->
+				<onfocus>SetProperty(NowPlayingTurntable,true,home)</onfocus>
+				<onleft>9050</onleft>
+				<onup>5141</onup>
+				<ondown>6514</ondown>
+				<pagecontrol>6514</pagecontrol>
+				<include>ContainerScrollTime</include>
+				<viewtype label="$LOCALIZE[31621]">bigicon</viewtype>
+				<orientation>horizontal</orientation>
+				<itemlayout height="250" width="232">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDim</include>
+					<control type="group">
+						<left>8</left>
+						<top>12</top>
+						<width>216</width>
+						<height>216</height>
+						<colordiffuse>BBFFFFFF</colordiffuse>
+						<include content="ViewArtwork">
+							<param name="aspect">scale</param>
+							<param name="art">$INFO[ListItem.Art(thumb)]</param>
+							<param name="fallback">DefaultAlbumCover.png</param>
+							<param name="diffuse">diffuse/rounded5-420x420.png</param>
+							<param name="texturefadetime">0</param>
+							<param name="watchedstatusvisible">false</param>
+						</include>
+					</control>
+				</control>
+</itemlayout>
+				<focusedlayout height="250" width="232">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDimFocused</include>
+					<control type="group">
+						<left>8</left>
+						<top>12</top>
+						<width>216</width>
+						<height>216</height>
+						<camera x="108" y="108" />
+						<animation effect="zoom" start="100" end="108" center="auto" time="240" condition="$EXP[MotionFull]">focus</animation>
+						<animation effect="zoom" start="108" end="100" center="auto" time="240" condition="$EXP[MotionFull]">unfocus</animation>
+						<control type="image">
+							<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="10">buttons/thumb-select-focus.png</texture>
+						</control>
+						<include content="ViewArtwork">
+							<param name="aspect">scale</param>
+							<param name="art">$INFO[ListItem.Art(thumb)]</param>
+							<param name="fallback">DefaultAlbumCover.png</param>
+							<param name="diffuse">diffuse/rounded5-420x420.png</param>
+							<param name="texturefadetime">0</param>
+							<param name="watchedstatusvisible">false</param>
+						</include>
+					</control>
+				</control>
+</focusedlayout>
+			</control>
+			<include content="ViewCoverFlowScrollBar">
+				<param name="id">514</param>
+				<param name="top">1040</param>
+				<param name="left">80</param>
+				<param name="width">1760</param>
+			</include>
+		</control>
+	</include>
+</includes>
