@@ -1,0 +1,1471 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- System / settings windows: Classic / Modern (2026-10-06, HANDOFF_ClassicModern.md section 19).
+     Switch: Skin.HasSetting(SettingsModern), in the System windows' View options blade (MediaMenuViewsettingsSystem) and the
+     global "Modern style" switch. Covers Settings.xml (hub, live), SettingsCategory.xml, SkinSettings.xml, SettingsSystemInfo.xml,
+     SettingsProfile.xml. Row looks are load-time includes (<include condition=...> as the FIRST child of a control, so their tags
+     win over the Classic include and the Defaults.xml values), which is why the blade toggle runs ReloadSkin().
+     Options: SettingsModernNoDesc (tile descriptions off), SettingsModernNoStatus (hub status line off),
+     SettingsModernTexture (follow the panel texture instead of glass). No back light (user's call). -->
+<includes>
+	<expression name="SettingsModern">Skin.HasSetting(SettingsModern)</expression>
+	<expression name="SettingsModernGlass">Skin.HasSetting(SettingsModern) + !Skin.HasSetting(SettingsModernTexture)</expression>
+	<expression name="SettingsClassicPanel">!Skin.HasSetting(SettingsModern) | Skin.HasSetting(SettingsModernTexture)</expression>
+	<expression name="SettingsModernWindow">Window.IsActive(settings) | Window.IsActive(SettingsCategory.xml) | Window.IsActive(skinsettings) | Window.IsActive(systeminfo) | Window.IsActive(profiles) | Window.IsActive(filemanager) | Window.IsActive(eventlog)</expression>
+
+	<variable name="SettingsModernTextureLabelVar">
+		<value condition="Skin.HasSetting(SettingsModernTexture)">$LOCALIZE[31674]</value>
+		<value>$LOCALIZE[31673]</value>
+	</variable>
+
+	<!-- blade button 20 is a radiobutton: its label ends in " ( )", so map it to Kodi's level name -->
+	<variable name="SettingsModernLevelVar">
+		<value condition="String.Contains(Control.GetLabel(20),$LOCALIZE[10039])">$LOCALIZE[10039]</value>
+		<value condition="String.Contains(Control.GetLabel(20),$LOCALIZE[10038])">$LOCALIZE[10038]</value>
+		<value condition="String.Contains(Control.GetLabel(20),$LOCALIZE[10037])">$LOCALIZE[10037]</value>
+		<value condition="String.Contains(Control.GetLabel(20),$LOCALIZE[10036])">$LOCALIZE[10036]</value>
+	</variable>
+	<variable name="SettingsModernStatusLeftVar">
+		<value>$INFO[System.FriendlyName][COLOR 40FFFFFF]   |   [/COLOR][COLOR $VAR[ModernSub8CVar]]$LOCALIZE[19114] $INFO[System.BuildVersionShort][/COLOR]</value>
+	</variable>
+	<variable name="SettingsModernStatusRightVar">
+		<value>$INFO[Network.IPAddress][COLOR 40FFFFFF]   |   [/COLOR]$LOCALIZE[31490] $INFO[System.Uptime][COLOR 40FFFFFF]   |   [/COLOR]$LOCALIZE[31486] $INFO[System.CPUUsage]</value>
+	</variable>
+
+	<!-- ===================================================================== panel + header -->
+	<!-- Glass panel (Modern + Glass only). side=true: darker left column, divider and the Madnox logo where PanelSide draws it. -->
+	<include name="SettingsModernPanel">
+		<param name="side">true</param>
+		<param name="glass">$VAR[ModernGlassD9Var]</param>
+		<definition>
+			<control type="group">
+				<visible>$EXP[SettingsModernGlass]</visible>
+				<control type="image">
+					<left>80</left>
+					<top>80</top>
+					<width>1760</width>
+					<height>920</height>
+					<texture border="20" colordiffuse="$PARAM[glass]">buttons/modern-chip.png</texture>
+				</control>
+				<control type="group">
+					<visible>$PARAM[side]</visible>
+					<control type="image">
+						<left>80</left>
+						<top>80</top>
+						<width>345</width>
+						<height>920</height>
+						<texture border="20" colordiffuse="30000000">buttons/modern-settings-side.png</texture>
+					</control>
+					<control type="image">
+						<left>425</left>
+						<top>80</top>
+						<width>1</width>
+						<height>920</height>
+						<texture colordiffuse="14FFFFFF">colors/white.png</texture>
+					</control>
+					<!-- branding: same place and size as PanelSide's logo -->
+					<control type="image">
+						<left>100</left>
+						<bottom>90</bottom>
+						<width>323</width>
+						<height>172</height>
+						<aspectratio>keep</aspectratio>
+						<texture>icons/logo.png</texture>
+					</control>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<!-- Left column title: small accent kicker + mixed-case title (replaces the Classic caps label) -->
+	<include name="SettingsModernHeader">
+		<param name="kicker">$LOCALIZE[5]</param>
+		<param name="title" />
+		<definition>
+			<control type="group">
+				<visible>$EXP[SettingsModern]</visible>
+				<control type="label">
+					<left>125</left>
+					<top>102</top>
+					<width>300</width>
+					<height>32</height>
+					<font>Font_Modern_Kicker</font>
+					<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+					<label>$PARAM[kicker]</label>
+				</control>
+				<control type="label">
+					<left>125</left>
+					<top>132</top>
+					<width>298</width>
+					<height>56</height>
+					<font>Font38_Bold</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$PARAM[title]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<!-- "About this setting" card behind the description textbox (positioned by SettingsModernDescription) -->
+	<include name="SettingsModernHelp">
+		<control type="group">
+			<visible>$EXP[SettingsModern]</visible>
+			<control type="image">
+				<left>445</left>
+				<top>878</top>
+				<width>1360</width>
+				<height>112</height>
+				<texture border="20" colordiffuse="0FFFFFFF">buttons/modern-chip.png</texture>
+			</control>
+			<control type="label">
+				<left>477</left>
+				<top>884</top>
+				<width>1000</width>
+				<height>32</height>
+				<font>Font23_Bold_Caps</font>
+				<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+				<label>$LOCALIZE[31681]</label>
+			</control>
+		</control>
+	</include>
+
+	<!-- Settings level chip (SettingsCategory only): label of the blade's level button 20, which Kodi sets -->
+	<include name="SettingsModernLevelChip">
+		<control type="grouplist">
+			<visible>$EXP[SettingsModern] + !String.IsEmpty(Control.GetLabel(20))</visible>
+			<left>985</left>
+			<top>132</top>
+			<width>800</width>
+			<height>44</height>
+			<orientation>horizontal</orientation>
+			<align>right</align>
+			<usecontrolcoords>true</usecontrolcoords>
+			<control type="button">
+				<width>auto</width>
+				<height>44</height>
+				<enable>false</enable>
+				<textoffsetx>20</textoffsetx>
+				<font>Font22_Reg</font>
+				<texturenofocus border="20" colordiffuse="17FFFFFF">buttons/modern-chip.png</texturenofocus>
+				<texturefocus border="20" colordiffuse="17FFFFFF">buttons/modern-chip.png</texturefocus>
+				<disabledcolor>$VAR[ModernSubB3Var]</disabledcolor>
+				<label>$LOCALIZE[31682]   [COLOR $VAR[ModernTextFFVar]][B]$VAR[SettingsModernLevelVar][/B][/COLOR]</label>
+			</control>
+		</control>
+	</include>
+
+	<!-- ===================================================================== row looks (load-time, first child of the control) -->
+	<include name="SettingsModernRowTextures">
+		<!-- togglebuttons: Kodi switches to the alt textures while "selected"; without these Defaults.xml's Classic bar returned -->
+		<alttexturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</alttexturefocus>
+		<alttexturenofocus border="54,30,54,30" colordiffuse="26FFFFFF">buttons/modern-settings-row.png</alttexturenofocus>
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texturenofocus>
+		<textoffsetx>52</textoffsetx>
+	</include>
+	<include name="SettingsModernButton">
+		<include>SettingsModernRowTextures</include>
+	</include>
+	<include name="SettingsModernRadio">
+		<include>SettingsModernRowTextures</include>
+		<textureradioonfocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-switch-on.png</textureradioonfocus>
+		<textureradioonnofocus colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-switch-on.png</textureradioonnofocus>
+		<textureradioofffocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-switch-off.png</textureradioofffocus>
+		<textureradiooffnofocus>buttons/modern-switch-off.png</textureradiooffnofocus>
+		<textureradioondisabled colordiffuse="4DFFFFFF">buttons/modern-switch-on.png</textureradioondisabled>
+		<textureradiooffdisabled colordiffuse="66FFFFFF">buttons/modern-switch-off.png</textureradiooffdisabled>
+		<radiowidth>60</radiowidth>
+		<radioheight>32</radioheight>
+		<radioposx>1283</radioposx>
+	</include>
+	<!-- spincontrolex: chevrons instead of the Classic spheres -->
+	<include name="SettingsModernSpin">
+		<include>SettingsModernRowTextures</include>
+		<textureup colordiffuse="99FFFFFF">buttons/modern-spin-up.png</textureup>
+		<texturedown colordiffuse="99FFFFFF">buttons/modern-spin-down.png</texturedown>
+		<textureupfocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-spin-up.png</textureupfocus>
+		<texturedownfocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-spin-down.png</texturedownfocus>
+		<textureupdisabled colordiffuse="33FFFFFF">buttons/modern-spin-up.png</textureupdisabled>
+		<texturedowndisabled colordiffuse="33FFFFFF">buttons/modern-spin-down.png</texturedowndisabled>
+	</include>
+	<!-- colorbutton: rounded-square swatch inside the pill (Kodi places it from colorposx); matches SettingsModernSwatchRadio -->
+	<include name="SettingsModernColor">
+		<include>SettingsModernRowTextures</include>
+		<!-- Kodi ends Label2 at colorposx; the mask's transparent left 16px is the gap. Swatch ends 52px in, like the values. -->
+		<colorposx>1291</colorposx>
+		<colorposy>15</colorposy>
+		<colorwidth>52</colorwidth>
+		<colorheight>36</colorheight>
+		<texturecolormask>buttons/modern-settings-swatch-square-gap.png</texturecolormask>
+		<texturecolordisabledmask colordiffuse="40FFFFFF">buttons/modern-settings-swatch-square-gap.png</texturecolordisabledmask>
+	</include>
+	<!-- colour radiobuttons (CustomColorRadioButton): rounded square swatch (6px corners), right edge 52px in like the switches; first tags win over the Classic ones -->
+	<include name="SettingsModernSwatchRadio">
+		<param name="ColorStringVar" />
+		<definition>
+			<radioposx>1307</radioposx>
+			<radiowidth>36</radiowidth>
+			<radioheight>36</radioheight>
+			<textureradioonfocus colordiffuse="$PARAM[ColorStringVar]">buttons/modern-settings-swatch-square.png</textureradioonfocus>
+			<textureradioonnofocus colordiffuse="$PARAM[ColorStringVar]">buttons/modern-settings-swatch-square.png</textureradioonnofocus>
+			<textureradioofffocus colordiffuse="$PARAM[ColorStringVar]">buttons/modern-settings-swatch-square.png</textureradioofffocus>
+			<textureradiooffnofocus colordiffuse="$PARAM[ColorStringVar]">buttons/modern-settings-swatch-square.png</textureradiooffnofocus>
+		</definition>
+	</include>
+	<!-- sliderex: thin line + dot nib -->
+	<include name="SettingsModernSlider">
+		<include>SettingsModernRowTextures</include>
+		<texturesliderbar colordiffuse="59FFFFFF">buttons/modern-settings-sliderbar.png</texturesliderbar>
+		<textureslidernib>buttons/modern-settings-nib.png</textureslidernib>
+		<textureslidernibfocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-settings-nib.png</textureslidernibfocus>
+		<sliderwidth>120</sliderwidth>
+		<sliderheight>35</sliderheight>
+	</include>
+	<!-- left-column buttons (Kodi's category buttons, System info sections) -->
+	<include name="SettingsModernLeft">
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturefocus>
+		<texturenofocus />
+		<textoffsetx>50</textoffsetx>
+		<font>Font30_Reg</font>
+	</include>
+	<!-- group headings inside the row lists -->
+	<include name="SettingsModernHeading">
+		<font>Font_Modern_Kicker</font>
+		<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+		<textoffsetx>52</textoffsetx>
+	</include>
+	<!-- description textbox: two lines (Font26_Reg = 35.4px a line) inside the help card -->
+	<include name="SettingsModernDescription">
+		<left>477</left>
+		<top>914</top>
+		<width>1300</width>
+		<height>71</height>
+		<font>Font26_Reg</font>
+	</include>
+	<!-- System info build header (Kodi labels 52 / 53): mixed case, quieter than the Classic caps -->
+	<include name="SettingsModernSysInfoTitle">
+		<font>Font28_Reg</font>
+		<textcolor>$VAR[ModernSubB3Var]</textcolor>
+	</include>
+	<!-- System info value rows -->
+	<include name="SettingsModernInfoRow">
+		<textoffsetx>52</textoffsetx>
+	</include>
+
+	<!-- View options blades (1115 / 1119 grouplists, 470 wide): MediaMenuButton / MediaMenuRadioButton rows (first tags win) -->
+	<include name="SettingsModernBladeRow">
+		<!-- togglebuttons: Kodi switches to the alt textures while "selected"; without these Defaults.xml's Classic bar returned -->
+		<alttexturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-blade-row.png</alttexturefocus>
+		<alttexturenofocus border="54,30,54,30" colordiffuse="26FFFFFF">buttons/modern-blade-row.png</alttexturenofocus>
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-blade-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texturenofocus>
+		<!-- same geometry as the settings pages: text + values start/end on the divider line (52 in from each side of the 470 row),
+		     so the switch sits inside the focus pill (pill texture has a 20px clear margin) instead of on its edge -->
+		<textoffsetx>52</textoffsetx>
+		<textwidth>366</textwidth>
+		<radioposx>358</radioposx>
+		<radiowidth>60</radiowidth>
+		<radioheight>32</radioheight>
+		<textureradioonfocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-switch-on.png</textureradioonfocus>
+		<textureradioonnofocus colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-switch-on.png</textureradioonnofocus>
+		<textureradioofffocus colordiffuse="$VAR[PanelFocusTextColorVar]">buttons/modern-switch-off.png</textureradioofffocus>
+		<textureradiooffnofocus>buttons/modern-switch-off.png</textureradiooffnofocus>
+		<textureradioondisabled colordiffuse="4DFFFFFF">buttons/modern-switch-on.png</textureradioondisabled>
+		<textureradiooffdisabled colordiffuse="66FFFFFF">buttons/modern-switch-off.png</textureradiooffdisabled>
+	</include>
+
+	<!-- blade switch rows: text stops short of the switch (358); first in MediaMenuRadioButton so it beats BladeRow's 366 -->
+	<include name="SettingsModernBladeRadioText">
+		<textwidth>290</textwidth>
+	</include>
+
+	<!-- blade section headings (MediaMenuLabel): start on the divider line like the Modern rows -->
+	<include name="SettingsModernBladeHeading">
+		<textoffsetx>52</textoffsetx>
+	</include>
+
+	<!-- main side menu icon rows (MediaMenuIconButton / MediaMenuIconToggleButton, 400 x 90): pill, icon 38, text 104 -->
+	<include name="SettingsModernBladeIcon">
+		<!-- togglebuttons: Kodi switches to the alt textures while "selected"; without these Defaults.xml's Classic bar returned -->
+		<alttexturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</alttexturefocus>
+		<alttexturenofocus border="54,30,54,30" colordiffuse="26FFFFFF">buttons/modern-settings-row.png</alttexturenofocus>
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texturenofocus>
+		<radioposx>38</radioposx>
+		<textoffsetx>104</textoffsetx>
+		<textwidth>250</textwidth>
+	</include>
+	<!-- view-type picker rows (1116, 280 wide) -->
+	<include name="SettingsModernBladeViewType">
+		<!-- togglebuttons: Kodi switches to the alt textures while "selected"; without these Defaults.xml's Classic bar returned -->
+		<alttexturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-blade-row.png</alttexturefocus>
+		<alttexturenofocus border="54,30,54,30" colordiffuse="26FFFFFF">buttons/modern-blade-row.png</alttexturenofocus>
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-blade-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texturenofocus>
+		<textoffsetx>36</textoffsetx>
+	</include>
+	<!-- shortcut panel 9048 (220 x 120 tiles) -->
+	<include name="SettingsModernShortcutLayouts">
+		<itemlayout height="120" width="220" condition="Skin.HasSetting(SettingsModern)">
+			<control type="image">
+				<texture border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texture>
+			</control>
+			<control type="image">
+				<top>16</top>
+				<height>56</height>
+				<aspectratio align="center" aligny="center">keep</aspectratio>
+				<texture colordiffuse="88FFFFFF">$INFO[ListItem.Icon]</texture>
+			</control>
+			<control type="label">
+				<top>68</top>
+				<height>44</height>
+				<align>center</align>
+				<font>Font25_Reg</font>
+				<textoffsetx>14</textoffsetx>
+				<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				<label>$INFO[ListItem.Label]</label>
+			</control>
+		</itemlayout>
+		<focusedlayout height="120" width="220" condition="Skin.HasSetting(SettingsModern)">
+			<control type="image">
+				<left>12</left>
+				<top>8</top>
+				<right>12</right>
+				<bottom>8</bottom>
+				<texture border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-chip.png</texture>
+			</control>
+			<control type="image">
+				<top>16</top>
+				<height>56</height>
+				<aspectratio align="center" aligny="center">keep</aspectratio>
+				<texture colordiffuse="$VAR[PanelFocusTextColorVar]">$INFO[ListItem.Icon]</texture>
+			</control>
+			<control type="label">
+				<top>68</top>
+				<height>44</height>
+				<align>center</align>
+				<font>Font25_Reg</font>
+				<textoffsetx>14</textoffsetx>
+				<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+				<label>$INFO[ListItem.Label]</label>
+			</control>
+		</focusedlayout>
+	</include>
+
+	<!-- ===================================================================== shared dialog pieces (Includes_Dialogs.xml, 2026-10-06 group A) -->
+	<variable name="SettingsModernDialogHeadVar">
+		<value condition="Skin.HasSetting(SettingsModern)">$VAR[PanelTextColorVar]</value>
+		<value>$VAR[PanelHighlightColorVar]</value>
+	</variable>
+	<!-- selected (ticked) items on the focused row: focus text colour in both styles. Classic used the highlight colour = the bar colour,
+	     so the text vanished (user-approved Classic fix 2026-10-06). -->
+	<variable name="SettingsModernSelFocusVar">
+		<value>$VAR[PanelFocusTextColorVar]</value>
+	</variable>
+	<!-- context menu image 999 (Kodi resizes it to the buttons) -->
+	<variable name="SettingsModernCtxTexVar">
+		<value condition="$EXP[SettingsModernGlass]">buttons/modern-panel.png</value>
+		<value>$VAR[DialogStyleVar]</value>
+	</variable>
+	<variable name="SettingsModernCtxColorVar">
+		<value condition="$EXP[SettingsModernGlass]">$VAR[ModernGlassF2Var]</value>
+		<value>$VAR[PanelStyleColorVar]</value>
+	</variable>
+	<include name="SettingsModernDialogVSep">
+		<width>1</width>
+		<texture colordiffuse="14FFFFFF">colors/white.png</texture>
+	</include>
+	<include name="SettingsModernDialogHSep">
+		<height>1</height>
+		<texture colordiffuse="1AFFFFFF">colors/white.png</texture>
+	</include>
+	<include name="SettingsModernButtonAlways">
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturenofocus>
+		<textoffsetx>52</textoffsetx>
+	</include>
+	<!-- dialog labels that are sentences (Add source instructions): sentence case instead of the caps heading font -->
+	<include name="SettingsModernInstruction">
+		<font>Font25_Bold</font>
+	</include>
+	<!-- action buttons (OK / Cancel...), context / power menu rows: pills -->
+	<include name="SettingsModernActionButton">
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="1FFFFFFF">buttons/modern-settings-row.png</texturenofocus>
+		<texturealtfocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturealtfocus>
+		<texturealtnofocus border="54,30,54,30" colordiffuse="59FFFFFF">buttons/modern-settings-row.png</texturealtnofocus>
+	</include>
+	<!-- context / power menu rows: fainter resting pill than the action buttons.
+	     Rows are 60 tall: modern-blade-row.png is the 60px capsule (the 67px one loses its middle slice and ends in a point) -->
+	<include name="SettingsModernCtxRow">
+		<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-blade-row.png</texturefocus>
+		<texturenofocus border="54,30,54,30" colordiffuse="0DFFFFFF">buttons/modern-blade-row.png</texturenofocus>
+		<alttexturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-blade-row.png</alttexturefocus>
+		<alttexturenofocus border="54,30,54,30" colordiffuse="59FFFFFF">buttons/modern-blade-row.png</alttexturenofocus>
+	</include>
+	<!-- keyboard / numeric keys: rounded keys with a 4px gap (modern-key.png) -->
+	<include name="SettingsModernKey">
+		<texturefocus border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-key.png</texturefocus>
+		<texturenofocus border="20" colordiffuse="17FFFFFF">buttons/modern-key.png</texturenofocus>
+	</include>
+	<include name="SettingsModernKeyToggle">
+		<include>SettingsModernKey</include>
+		<alttexturefocus border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-key.png</alttexturefocus>
+		<alttexturenofocus border="20" colordiffuse="66FFFFFF">buttons/modern-key.png</alttexturenofocus>
+	</include>
+	<!-- codec flag picker (1105) top buttons: the selected (alt) flag stays accent when focus is elsewhere, as in Classic -->
+	<include name="SettingsModernKeyToggleFlag">
+		<include>SettingsModernKey</include>
+		<alttexturefocus border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-key.png</alttexturefocus>
+		<alttexturenofocus border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-key.png</alttexturenofocus>
+	</include>
+	<!-- keyboard: Classic uses the horizontal separator bar as the text box; Modern draws its own -->
+	<include name="SettingsModernKeyboardField">
+		<control type="image">
+			<visible>$EXP[SettingsModern]</visible>
+			<left>30</left>
+			<right>30</right>
+			<bottom>18</bottom>
+			<height>64</height>
+			<texture border="20" colordiffuse="17FFFFFF">buttons/modern-chip.png</texture>
+		</control>
+	</include>
+
+	<!-- ===================================================================== Skin settings > Style (2026-10-06) -->
+	<include name="ModernViewsOnclicks">
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View50Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View51Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View53Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View54Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View55Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View56Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View57Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View58Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View500Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View501Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View502Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View503Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View504Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View505Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View506Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View507Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View508Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View509Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View510Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View511Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View512Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View520Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View521Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View522Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View523Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View524Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View530Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View531Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View532Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View533Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View540Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View541Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View542Modern)</onclick>
+		<onclick condition="$EXP[ModernViewsAllOn]">Skin.Reset(View543Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View50Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View51Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View53Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View54Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View55Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View56Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View57Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View58Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View500Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View501Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View502Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View503Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View504Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View505Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View506Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View507Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View508Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View509Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View510Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View511Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View512Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View520Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View521Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View522Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View523Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View524Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View530Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View531Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View532Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View533Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View540Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View541Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View542Modern)</onclick>
+		<onclick condition="!$EXP[ModernViewsAllOn]">Skin.SetBool(View543Modern)</onclick>
+	</include>
+	<variable name="HomeStyleStateVar">
+		<value condition="Skin.HasSetting(MainMenuHub)">$LOCALIZE[31858]</value>
+		<value condition="Skin.HasSetting(MainMenuModern)">$LOCALIZE[31530]</value>
+		<value>$LOCALIZE[31670]</value>
+	</variable>
+	<!-- Active Look shown on the Looks button (Style page, id 900): detected live from the settings the Looks switch -->
+	<!-- GENERATED by tools_omega/gen_look_state_var.py from script.skin.madnox/resources/looks (do not hand edit) -->
+	<variable name="StyleLookStateVar">
+		<value condition="Skin.HasSetting(View50Modern) + Skin.HasSetting(View51Modern) + Skin.HasSetting(View53Modern) + Skin.HasSetting(View54Modern) + Skin.HasSetting(View55Modern) + Skin.HasSetting(View56Modern) + Skin.HasSetting(View57Modern) + Skin.HasSetting(View58Modern) + Skin.HasSetting(View500Modern) + Skin.HasSetting(View501Modern) + Skin.HasSetting(View502Modern) + Skin.HasSetting(View503Modern) + Skin.HasSetting(View504Modern) + Skin.HasSetting(View505Modern) + Skin.HasSetting(View506Modern) + Skin.HasSetting(View507Modern) + Skin.HasSetting(View508Modern) + Skin.HasSetting(View509Modern) + Skin.HasSetting(View510Modern) + Skin.HasSetting(View511Modern) + Skin.HasSetting(View512Modern) + Skin.HasSetting(View520Modern) + Skin.HasSetting(View521Modern) + Skin.HasSetting(View522Modern) + Skin.HasSetting(View523Modern) + Skin.HasSetting(View524Modern) + Skin.HasSetting(View530Modern) + Skin.HasSetting(View531Modern) + Skin.HasSetting(View532Modern) + Skin.HasSetting(View533Modern) + Skin.HasSetting(View540Modern) + Skin.HasSetting(View541Modern) + Skin.HasSetting(View542Modern) + Skin.HasSetting(View543Modern) + Skin.HasSetting(InfoDialogModern) + Skin.HasSetting(ColorPickerModern) + Skin.HasSetting(VideoOSDModern) + Skin.HasSetting(SettingsModern) + Skin.HasSetting(MainMenuModern) + Skin.HasSetting(PVRModern) + Skin.HasSetting(ChromeModern) + !Skin.HasSetting(ColorPickerModernNoBackLight) + !Skin.HasSetting(MainMenuModernNoBackLight) + !Skin.HasSetting(View500ModernNoBackLight) + !Skin.HasSetting(View501ModernNoBackLight) + !Skin.HasSetting(View502ModernNoBackLight) + !Skin.HasSetting(View503ModernNoBackLight) + !Skin.HasSetting(View504ModernNoBackLight) + !Skin.HasSetting(View505ModernNoBackLight) + !Skin.HasSetting(View506ModernNoBackLight) + !Skin.HasSetting(View507ModernNoBackLight) + !Skin.HasSetting(View508ModernNoBackLight) + !Skin.HasSetting(View509ModernNoBackLight) + !Skin.HasSetting(View50ModernNoBackLight) + !Skin.HasSetting(View510ModernNoBackLight) + !Skin.HasSetting(View511ModernNoBackLight) + !Skin.HasSetting(View512ModernNoBackLight) + !Skin.HasSetting(View51ModernNoBackLight) + !Skin.HasSetting(View520ModernNoBackLight) + !Skin.HasSetting(View521ModernNoBackLight) + !Skin.HasSetting(View522ModernNoBackLight) + !Skin.HasSetting(View523ModernNoBackLight) + !Skin.HasSetting(View524ModernNoBackLight) + !Skin.HasSetting(View530ModernNoBackLight) + !Skin.HasSetting(View531ModernNoBackLight) + !Skin.HasSetting(View532ModernNoBackLight) + !Skin.HasSetting(View533ModernNoBackLight) + !Skin.HasSetting(View53ModernNoBackLight) + !Skin.HasSetting(View540ModernNoBackLight) + !Skin.HasSetting(View541ModernNoBackLight) + !Skin.HasSetting(View542ModernNoBackLight) + !Skin.HasSetting(View543ModernNoBackLight) + !Skin.HasSetting(View54ModernNoBackLight) + !Skin.HasSetting(View55ModernNoBackLight) + !Skin.HasSetting(View56ModernNoBackLight) + !Skin.HasSetting(View57ModernNoBackLight) + !Skin.HasSetting(View58ModernNoBackLight) + Skin.HasSetting(BlurEnabled) + !Skin.HasSetting(GalleryGlow) + !Skin.HasSetting(GalleryNoFilmstrip) + !Skin.HasSetting(InfoDialogModernHideLogo) + !Skin.HasSetting(SettingsModernNoStatus) + !Skin.HasSetting(GalleryNoFrame) + !Skin.HasSetting(GalleryNoAmbient) + !Skin.HasSetting(GalleryNoGrid)">$LOCALIZE[31802]</value>
+		<value condition="Skin.HasSetting(View50Modern) + Skin.HasSetting(View51Modern) + Skin.HasSetting(View53Modern) + Skin.HasSetting(View54Modern) + Skin.HasSetting(View55Modern) + Skin.HasSetting(View56Modern) + Skin.HasSetting(View57Modern) + Skin.HasSetting(View58Modern) + Skin.HasSetting(View500Modern) + Skin.HasSetting(View501Modern) + Skin.HasSetting(View502Modern) + Skin.HasSetting(View503Modern) + Skin.HasSetting(View504Modern) + Skin.HasSetting(View505Modern) + Skin.HasSetting(View506Modern) + Skin.HasSetting(View507Modern) + Skin.HasSetting(View508Modern) + Skin.HasSetting(View509Modern) + Skin.HasSetting(View510Modern) + Skin.HasSetting(View511Modern) + Skin.HasSetting(View512Modern) + Skin.HasSetting(View520Modern) + Skin.HasSetting(View521Modern) + Skin.HasSetting(View522Modern) + Skin.HasSetting(View523Modern) + Skin.HasSetting(View524Modern) + Skin.HasSetting(View530Modern) + Skin.HasSetting(View531Modern) + Skin.HasSetting(View532Modern) + Skin.HasSetting(View533Modern) + Skin.HasSetting(View540Modern) + Skin.HasSetting(View541Modern) + Skin.HasSetting(View542Modern) + Skin.HasSetting(View543Modern) + Skin.HasSetting(InfoDialogModern) + Skin.HasSetting(ColorPickerModern) + Skin.HasSetting(VideoOSDModern) + Skin.HasSetting(SettingsModern) + Skin.HasSetting(MainMenuModern) + Skin.HasSetting(PVRModern) + Skin.HasSetting(ChromeModern) + !Skin.HasSetting(ColorPickerModernNoBackLight) + !Skin.HasSetting(MainMenuModernNoBackLight) + !Skin.HasSetting(View500ModernNoBackLight) + !Skin.HasSetting(View501ModernNoBackLight) + !Skin.HasSetting(View502ModernNoBackLight) + !Skin.HasSetting(View503ModernNoBackLight) + !Skin.HasSetting(View504ModernNoBackLight) + !Skin.HasSetting(View505ModernNoBackLight) + !Skin.HasSetting(View506ModernNoBackLight) + !Skin.HasSetting(View507ModernNoBackLight) + !Skin.HasSetting(View508ModernNoBackLight) + !Skin.HasSetting(View509ModernNoBackLight) + !Skin.HasSetting(View50ModernNoBackLight) + !Skin.HasSetting(View510ModernNoBackLight) + !Skin.HasSetting(View511ModernNoBackLight) + !Skin.HasSetting(View512ModernNoBackLight) + !Skin.HasSetting(View51ModernNoBackLight) + !Skin.HasSetting(View520ModernNoBackLight) + !Skin.HasSetting(View521ModernNoBackLight) + !Skin.HasSetting(View522ModernNoBackLight) + !Skin.HasSetting(View523ModernNoBackLight) + !Skin.HasSetting(View524ModernNoBackLight) + !Skin.HasSetting(View530ModernNoBackLight) + !Skin.HasSetting(View531ModernNoBackLight) + !Skin.HasSetting(View532ModernNoBackLight) + !Skin.HasSetting(View533ModernNoBackLight) + !Skin.HasSetting(View53ModernNoBackLight) + !Skin.HasSetting(View540ModernNoBackLight) + !Skin.HasSetting(View541ModernNoBackLight) + !Skin.HasSetting(View542ModernNoBackLight) + !Skin.HasSetting(View543ModernNoBackLight) + !Skin.HasSetting(View54ModernNoBackLight) + !Skin.HasSetting(View55ModernNoBackLight) + !Skin.HasSetting(View56ModernNoBackLight) + !Skin.HasSetting(View57ModernNoBackLight) + !Skin.HasSetting(View58ModernNoBackLight) + Skin.HasSetting(BlurEnabled) + Skin.HasSetting(GalleryGlow) + !Skin.HasSetting(GalleryNoFilmstrip) + !Skin.HasSetting(InfoDialogModernHideLogo) + !Skin.HasSetting(SettingsModernNoStatus) + !Skin.HasSetting(GalleryNoFrame) + !Skin.HasSetting(GalleryNoAmbient) + !Skin.HasSetting(GalleryNoGrid)">$LOCALIZE[31804]</value>
+		<value condition="Skin.HasSetting(View50Modern) + Skin.HasSetting(View51Modern) + Skin.HasSetting(View53Modern) + Skin.HasSetting(View54Modern) + Skin.HasSetting(View55Modern) + Skin.HasSetting(View56Modern) + Skin.HasSetting(View57Modern) + Skin.HasSetting(View58Modern) + Skin.HasSetting(View500Modern) + Skin.HasSetting(View501Modern) + Skin.HasSetting(View502Modern) + Skin.HasSetting(View503Modern) + Skin.HasSetting(View504Modern) + Skin.HasSetting(View505Modern) + Skin.HasSetting(View506Modern) + Skin.HasSetting(View507Modern) + Skin.HasSetting(View508Modern) + Skin.HasSetting(View509Modern) + Skin.HasSetting(View510Modern) + Skin.HasSetting(View511Modern) + Skin.HasSetting(View512Modern) + Skin.HasSetting(View520Modern) + Skin.HasSetting(View521Modern) + Skin.HasSetting(View522Modern) + Skin.HasSetting(View523Modern) + Skin.HasSetting(View524Modern) + Skin.HasSetting(View530Modern) + Skin.HasSetting(View531Modern) + Skin.HasSetting(View532Modern) + Skin.HasSetting(View533Modern) + Skin.HasSetting(View540Modern) + Skin.HasSetting(View541Modern) + Skin.HasSetting(View542Modern) + Skin.HasSetting(View543Modern) + Skin.HasSetting(InfoDialogModern) + Skin.HasSetting(ColorPickerModern) + Skin.HasSetting(VideoOSDModern) + Skin.HasSetting(SettingsModern) + Skin.HasSetting(MainMenuModern) + Skin.HasSetting(PVRModern) + Skin.HasSetting(ChromeModern) + Skin.HasSetting(ColorPickerModernNoBackLight) + Skin.HasSetting(MainMenuModernNoBackLight) + Skin.HasSetting(View500ModernNoBackLight) + Skin.HasSetting(View501ModernNoBackLight) + Skin.HasSetting(View502ModernNoBackLight) + Skin.HasSetting(View503ModernNoBackLight) + Skin.HasSetting(View504ModernNoBackLight) + Skin.HasSetting(View505ModernNoBackLight) + Skin.HasSetting(View506ModernNoBackLight) + Skin.HasSetting(View507ModernNoBackLight) + Skin.HasSetting(View508ModernNoBackLight) + Skin.HasSetting(View509ModernNoBackLight) + Skin.HasSetting(View50ModernNoBackLight) + Skin.HasSetting(View510ModernNoBackLight) + Skin.HasSetting(View511ModernNoBackLight) + Skin.HasSetting(View512ModernNoBackLight) + Skin.HasSetting(View51ModernNoBackLight) + Skin.HasSetting(View520ModernNoBackLight) + Skin.HasSetting(View521ModernNoBackLight) + Skin.HasSetting(View522ModernNoBackLight) + Skin.HasSetting(View523ModernNoBackLight) + Skin.HasSetting(View524ModernNoBackLight) + Skin.HasSetting(View530ModernNoBackLight) + Skin.HasSetting(View531ModernNoBackLight) + Skin.HasSetting(View532ModernNoBackLight) + Skin.HasSetting(View533ModernNoBackLight) + Skin.HasSetting(View53ModernNoBackLight) + Skin.HasSetting(View540ModernNoBackLight) + Skin.HasSetting(View541ModernNoBackLight) + Skin.HasSetting(View542ModernNoBackLight) + Skin.HasSetting(View543ModernNoBackLight) + Skin.HasSetting(View54ModernNoBackLight) + Skin.HasSetting(View55ModernNoBackLight) + Skin.HasSetting(View56ModernNoBackLight) + Skin.HasSetting(View57ModernNoBackLight) + Skin.HasSetting(View58ModernNoBackLight) + !Skin.HasSetting(BlurEnabled) + !Skin.HasSetting(GalleryGlow) + Skin.HasSetting(GalleryNoFilmstrip) + Skin.HasSetting(SettingsModernNoStatus)">$LOCALIZE[31806]</value>
+		<value condition="!Skin.HasSetting(View50Modern) + !Skin.HasSetting(View51Modern) + !Skin.HasSetting(View53Modern) + !Skin.HasSetting(View54Modern) + !Skin.HasSetting(View55Modern) + !Skin.HasSetting(View56Modern) + !Skin.HasSetting(View57Modern) + !Skin.HasSetting(View58Modern) + !Skin.HasSetting(View500Modern) + !Skin.HasSetting(View501Modern) + !Skin.HasSetting(View502Modern) + !Skin.HasSetting(View503Modern) + !Skin.HasSetting(View504Modern) + !Skin.HasSetting(View505Modern) + !Skin.HasSetting(View506Modern) + !Skin.HasSetting(View507Modern) + !Skin.HasSetting(View508Modern) + !Skin.HasSetting(View509Modern) + !Skin.HasSetting(View510Modern) + !Skin.HasSetting(View511Modern) + !Skin.HasSetting(View512Modern) + !Skin.HasSetting(View520Modern) + !Skin.HasSetting(View521Modern) + !Skin.HasSetting(View522Modern) + !Skin.HasSetting(View523Modern) + !Skin.HasSetting(View524Modern) + !Skin.HasSetting(View530Modern) + !Skin.HasSetting(View531Modern) + !Skin.HasSetting(View532Modern) + !Skin.HasSetting(View533Modern) + !Skin.HasSetting(View540Modern) + !Skin.HasSetting(View541Modern) + !Skin.HasSetting(View542Modern) + !Skin.HasSetting(View543Modern) + !Skin.HasSetting(InfoDialogModern) + !Skin.HasSetting(ColorPickerModern) + !Skin.HasSetting(VideoOSDModern) + !Skin.HasSetting(SettingsModern) + !Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(PVRModern) + !Skin.HasSetting(ChromeModern) + String.IsEmpty(Skin.String(ModernAccent.color)) + String.IsEmpty(Skin.String(ModernGlass.color)) + String.IsEmpty(Skin.String(ModernGlass.rgb))">$LOCALIZE[31670]</value>
+		<value>$LOCALIZE[31717]</value>
+	</variable>
+	<variable name="StyleViewsStateVar">
+		<value condition="$EXP[ModernViewsAllOn]">$LOCALIZE[31802]</value>
+		<value condition="$EXP[ModernViewsAnyOn]">$LOCALIZE[31717]</value>
+		<value>$LOCALIZE[31670]</value>
+	</variable>
+	<variable name="FavouritesDescriptionVar">
+		<value condition="Control.HasFocus(960)">$ADDON[script.madnox.strings 32265]</value>
+		<value condition="String.IsEmpty(Skin.String(Fav.1.Label))">$ADDON[script.madnox.strings 32255]</value>
+		<value>$ADDON[script.madnox.strings 32266]</value>
+	</variable>
+	<variable name="StyleDescriptionVar">
+		<value condition="Control.HasFocus(900)">$LOCALIZE[31809]</value>
+		<value condition="Control.HasFocus(880)">$LOCALIZE[31939]</value>
+		<value condition="Control.HasFocus(860) | Control.HasFocus(861) | Control.HasFocus(862) | Control.HasFocus(863) | Control.HasFocus(864) | Control.HasFocus(865) | Control.HasFocus(866) | Control.HasFocus(867) | Control.HasFocus(868) | Control.HasFocus(869) | Control.HasFocus(870) | Control.HasFocus(871) | Control.HasFocus(872) | Control.HasFocus(873)">$ADDON[script.madnox.strings 32288]</value>
+		<value condition="Control.HasFocus(902)">$LOCALIZE[31719]</value>
+		<value condition="Control.HasFocus(904)">$LOCALIZE[31720]</value>
+		<value condition="Control.HasFocus(905)">$LOCALIZE[31859]</value>
+		<value condition="Control.HasFocus(906)">$LOCALIZE[31722]</value>
+		<value condition="Control.HasFocus(907)">$LOCALIZE[31723]</value>
+		<value condition="Control.HasFocus(908)">$LOCALIZE[31724]</value>
+		<value condition="Control.HasFocus(909)">$LOCALIZE[31725]</value>
+		<value condition="Control.HasFocus(910)">$LOCALIZE[31732]</value>
+		<value condition="Control.HasFocus(911)">$LOCALIZE[31744]</value>
+		<value>$LOCALIZE[31718]</value>
+	</variable>
+
+	<!-- First-run style chooser card (Custom_1133_StyleChooser.xml): preview + title + one line, drawn over the card button -->
+	<include name="StyleChooserCard">
+		<param name="left" />
+		<param name="id" />
+		<param name="image" />
+		<param name="title" />
+		<param name="text" />
+		<definition>
+			<control type="group">
+				<left>$PARAM[left]</left>
+				<top>196</top>
+				<control type="image">
+					<left>17</left>
+					<top>17</top>
+					<width>576</width>
+					<height>324</height>
+					<aspectratio>scale</aspectratio>
+					<texture diffuse="diffuse/rounded10-576x324.png">$PARAM[image]</texture>
+					<animation effect="fade" start="100" end="60" time="200" condition="[!Control.HasFocus($PARAM[id])] + $EXP[MotionNotStill]">Conditional</animation>
+					<animation type="Conditional" condition="[!Control.HasFocus($PARAM[id])] + $EXP[MotionStill]"><effect type="fade" start="100" end="60" time="1" /></animation>
+				</control>
+				<control type="label">
+					<left>30</left>
+					<top>356</top>
+					<width>550</width>
+					<height>52</height>
+					<font>Font38_Bold</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$PARAM[title]</label>
+				</control>
+				<control type="textbox">
+					<left>30</left>
+					<top>408</top>
+					<width>550</width>
+					<height>76</height>
+					<font>Font26_Reg</font>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<label>$PARAM[text]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<!-- ===================================================================== list layouts (Skin settings / Profiles left lists) -->
+	<include name="SettingsModernLeftListLayouts">
+		<param name="id" />
+		<definition>
+			<itemlayout height="67" condition="Skin.HasSetting(SettingsModern)">
+				<control type="label">
+					<left>50</left>
+					<width>254</width>
+					<font>Font30_Reg</font>
+					<label>$INFO[ListItem.Label]</label>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				</control>
+			</itemlayout>
+			<focusedlayout height="67" condition="Skin.HasSetting(SettingsModern)">
+				<control type="image">
+					<texture border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texture>
+					<animation effect="fade" start="100" end="35" time="80" condition="[!Control.HasFocus($PARAM[id])] + $EXP[MotionNotStill]">Conditional</animation>
+					<animation type="Conditional" condition="[!Control.HasFocus($PARAM[id])] + $EXP[MotionStill]"><effect type="fade" start="100" end="35" time="1" /></animation>
+				</control>
+				<control type="label">
+					<left>50</left>
+					<width>254</width>
+					<font>Font30_Reg</font>
+					<label>$INFO[ListItem.Label]</label>
+					<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+				</control>
+			</focusedlayout>
+		</definition>
+	</include>
+
+	<!-- ===================================================================== System hub (Settings.xml, live) -->
+	<include name="SettingsModernHubSection">
+		<param name="top" />
+		<param name="label" />
+		<param name="count" />
+		<definition>
+			<control type="group">
+				<top>$PARAM[top]</top>
+				<visible>$EXP[SettingsModern]</visible>
+				<control type="grouplist">
+					<left>132</left>
+					<width>1470</width>
+					<height>34</height>
+					<orientation>horizontal</orientation>
+					<itemgap>20</itemgap>
+					<usecontrolcoords>true</usecontrolcoords>
+					<control type="label">
+						<width>auto</width>
+						<height>34</height>
+						<font>Font_Modern_Kicker</font>
+						<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+						<label>$PARAM[label]</label>
+					</control>
+					<control type="image">
+						<top>17</top>
+						<width>1470</width>
+						<height>1</height>
+						<texture colordiffuse="1FFFFFFF">colors/white.png</texture>
+					</control>
+				</control>
+				<control type="label">
+					<left>1488</left>
+					<width>300</width>
+					<height>34</height>
+					<align>right</align>
+					<font>Font22_Reg</font>
+					<textcolor>$VAR[ModernSub8CVar]</textcolor>
+					<label>$PARAM[count]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<!-- tile: art card (mask), scrim, title + one-line description (ListItem.Label2) -->
+	<include name="SettingsModernTile">
+		<param name="w" />
+		<param name="lw" />
+		<param name="mask" />
+		<param name="art">FF7A7A7A</param>
+		<param name="title">E6FFFFFF</param>
+		<param name="desc">99FFFFFF</param>
+		<definition>
+			<control type="image">
+				<left>8</left>
+				<top>8</top>
+				<width>$PARAM[w]</width>
+				<height>207</height>
+				<aspectratio scalediffuse="false">scale</aspectratio>
+				<texture diffuse="$PARAM[mask]" colordiffuse="$PARAM[art]">$INFO[ListItem.Icon]</texture>
+			</control>
+			<control type="image">
+				<left>8</left>
+				<top>8</top>
+				<width>$PARAM[w]</width>
+				<height>207</height>
+				<texture diffuse="$PARAM[mask]">buttons/modern-settings-fade.png</texture>
+			</control>
+			<control type="label">
+				<visible>!Skin.HasSetting(SettingsModernNoDesc)</visible>
+				<left>30</left>
+				<top>136</top>
+				<width>$PARAM[lw]</width>
+				<height>36</height>
+				<font>Font_Modern_TileTitle</font>
+				<textcolor>$PARAM[title]</textcolor>
+				<scroll>false</scroll>
+				<label>$INFO[ListItem.Label]</label>
+			</control>
+			<control type="label">
+				<visible>!Skin.HasSetting(SettingsModernNoDesc)</visible>
+				<left>30</left>
+				<top>172</top>
+				<width>$PARAM[lw]</width>
+				<height>30</height>
+				<font>Font_Modern_TileDesc</font>
+				<textcolor>$PARAM[desc]</textcolor>
+				<scroll>false</scroll>
+				<label>$INFO[ListItem.Label2]</label>
+			</control>
+			<control type="label">
+				<visible>Skin.HasSetting(SettingsModernNoDesc)</visible>
+				<left>30</left>
+				<top>160</top>
+				<width>$PARAM[lw]</width>
+				<height>36</height>
+				<font>Font_Modern_TileTitle</font>
+				<textcolor>$PARAM[title]</textcolor>
+				<scroll>false</scroll>
+				<label>$INFO[ListItem.Label]</label>
+			</control>
+		</definition>
+	</include>
+
+	<include name="SettingsModernHubLayouts">
+		<param name="w" />
+		<param name="cardw" />
+		<param name="labelw" />
+		<param name="ringw" />
+		<param name="mask" />
+		<definition>
+			<itemlayout height="223" width="$PARAM[w]" condition="Skin.HasSetting(SettingsModern)">
+				<include content="SettingsModernTile">
+					<param name="w" value="$PARAM[cardw]" />
+					<param name="lw" value="$PARAM[labelw]" />
+					<param name="mask" value="$PARAM[mask]" />
+				</include>
+			</itemlayout>
+			<focusedlayout height="223" width="$PARAM[w]" condition="Skin.HasSetting(SettingsModern)">
+				<control type="group">
+					<animation type="Focus" reversible="false" condition="$EXP[MotionFull]">
+						<effect type="zoom" start="100" end="103" time="200" tween="cubic" easing="out" center="auto" />
+					</animation>
+					<control type="image">
+						<left>2</left>
+						<top>2</top>
+						<width>$PARAM[ringw]</width>
+						<height>219</height>
+						<texture border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-tilering.png</texture>
+					</control>
+					<include content="SettingsModernTile">
+						<param name="w" value="$PARAM[cardw]" />
+					<param name="lw" value="$PARAM[labelw]" />
+						<param name="mask" value="$PARAM[mask]" />
+						<param name="art" value="FFE0E0E0" />
+						<param name="title" value="FFFFFFFF" />
+						<param name="desc" value="D9FFFFFF" />
+					</include>
+				</control>
+			</focusedlayout>
+		</definition>
+	</include>
+
+	<!-- status line at the bottom of the hub panel: Kodi info labels only (no script; the logo lives in the settings pages' left column) -->
+	<include name="SettingsModernStatusLine">
+		<control type="group">
+			<visible>$EXP[SettingsModern] + !Skin.HasSetting(SettingsModernNoStatus)</visible>
+			<control type="image">
+				<left>132</left>
+				<top>930</top>
+				<width>1656</width>
+				<height>1</height>
+				<texture colordiffuse="1AFFFFFF">colors/white.png</texture>
+			</control>
+			<control type="label">
+				<left>132</left>
+				<top>945</top>
+				<width>900</width>
+				<height>40</height>
+				<font>Font22_Reg</font>
+				<textcolor>$VAR[ModernSubB3Var]</textcolor>
+				<label>$VAR[SettingsModernStatusLeftVar]</label>
+			</control>
+			<control type="label">
+				<left>1048</left>
+				<top>945</top>
+				<width>740</width>
+				<height>40</height>
+				<align>right</align>
+				<font>Font22_Reg</font>
+				<textcolor>$VAR[ModernSubB3Var]</textcolor>
+				<label>$VAR[SettingsModernStatusRightVar]</label>
+			</control>
+		</control>
+	</include>
+	<!-- ===================================================================== PHASE 2 (2026-10-06): File manager, Event log, settings dialogs -->
+	<!-- one glass pane (File manager has two) -->
+	<include name="SettingsModernPane">
+		<param name="left" />
+		<param name="width">875</param>
+		<definition>
+			<control type="image">
+				<visible>$EXP[SettingsModernGlass]</visible>
+				<left>$PARAM[left]</left>
+				<top>80</top>
+				<width>$PARAM[width]</width>
+				<height>920</height>
+				<texture border="20" colordiffuse="$VAR[ModernGlassD9Var]">buttons/modern-chip.png</texture>
+			</control>
+		</definition>
+	</include>
+	<!-- File manager path labels 101 / 102 (Kodi fills them): moved to the top of each pane -->
+	<include name="SettingsModernFMPathL">
+		<left>128</left>
+		<top>92</top>
+		<width>560</width>
+		<height>40</height>
+		<font>Font26_Reg</font>
+		<textcolor>$VAR[ModernSubCCVar]</textcolor>
+	</include>
+	<include name="SettingsModernFMPathR">
+		<left>1013</left>
+		<top>92</top>
+		<width>560</width>
+		<height>40</height>
+		<font>Font26_Reg</font>
+		<textcolor>$VAR[ModernSubCCVar]</textcolor>
+	</include>
+	<include name="SettingsModernFMCount">
+		<param name="id" />
+		<param name="left" />
+		<definition>
+			<control type="label">
+				<visible>$EXP[SettingsModern]</visible>
+				<left>$PARAM[left]</left>
+				<top>92</top>
+				<width>230</width>
+				<height>40</height>
+				<align>right</align>
+				<font>Font22_Reg</font>
+				<textcolor>$VAR[ModernSub8CVar]</textcolor>
+				<label>$INFO[Container($PARAM[id]).NumItems] $LOCALIZE[31604]</label>
+			</control>
+		</definition>
+	</include>
+	<!-- File manager rows (FileManagerList, File manager window only: the playlist editor shares the include) -->
+	<include name="SettingsModernFMRow">
+		<param name="pill">false</param>
+		<param name="pillcolor">14FFFFFF</param>
+		<param name="text">$VAR[PanelSubTextColorVar]</param>
+		<param name="sub">99FFFFFF</param>
+		<param name="dot">$VAR[PanelHighlightColorVar]</param>
+		<definition>
+			<control type="image">
+				<visible>!$PARAM[pill]</visible>
+				<texture border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texture>
+			</control>
+			<control type="image">
+				<visible>$PARAM[pill]</visible>
+				<texture border="54,30,54,30" colordiffuse="$PARAM[pillcolor]">buttons/modern-settings-row.png</texture>
+			</control>
+			<control type="image">
+				<visible>ListItem.IsSelected</visible>
+				<left>14</left>
+				<top>31</top>
+				<width>10</width>
+				<height>10</height>
+				<texture colordiffuse="$PARAM[dot]">buttons/modern-dot.png</texture>
+			</control>
+			<control type="image">
+				<left>40</left>
+				<top>18</top>
+				<width>36</width>
+				<height>36</height>
+				<aspectratio>keep</aspectratio>
+				<texture fallback="DefaultFile.png">$INFO[ListItem.Icon]</texture>
+			</control>
+			<control type="label">
+				<left>92</left>
+				<width>520</width>
+				<height>72</height>
+				<aligny>center</aligny>
+				<font>Font28_Reg</font>
+				<textcolor>$PARAM[text]</textcolor>
+				<selectedcolor>$PARAM[dot]</selectedcolor>
+				<label>$INFO[ListItem.Label]</label>
+			</control>
+			<control type="label">
+				<right>52</right>
+				<width>200</width>
+				<height>72</height>
+				<aligny>center</aligny>
+				<align>right</align>
+				<font>Font25_Reg</font>
+				<textcolor>$PARAM[sub]</textcolor>
+				<selectedcolor>$PARAM[sub]</selectedcolor>
+				<label>$INFO[ListItem.Label2]</label>
+			</control>
+		</definition>
+	</include>
+	<include name="SettingsModernFMLayouts">
+		<param name="id" />
+		<definition>
+			<itemlayout height="72.5" condition="Skin.HasSetting(SettingsModern) + Window.IsActive(filemanager)">
+				<include>SettingsModernFMRow</include>
+			</itemlayout>
+			<focusedlayout height="72.5" condition="Skin.HasSetting(SettingsModern) + Window.IsActive(filemanager)">
+				<control type="group">
+					<visible>Control.HasFocus($PARAM[id])</visible>
+					<include content="SettingsModernFMRow">
+						<param name="pill">true</param>
+						<param name="pillcolor">$VAR[PanelHighlightColorVar]</param>
+						<param name="text">$VAR[PanelFocusTextColorVar]</param>
+						<param name="sub">$VAR[PanelFocusTextColorVar]</param>
+						<param name="dot">$VAR[PanelFocusTextColorVar]</param>
+					</include>
+				</control>
+				<control type="group">
+					<visible>!Control.HasFocus($PARAM[id])</visible>
+					<include content="SettingsModernFMRow">
+						<param name="pill">true</param>
+					</include>
+				</control>
+			</focusedlayout>
+		</definition>
+	</include>
+
+	<!-- Event log: header + rows (list 7000 keeps its rect; rows 100 high like Classic) -->
+	<variable name="SettingsModernEventColorVar">
+		<value condition="String.IsEqual(ListItem.Property(Event.Level),error)">FFE2574C</value>
+		<value condition="String.IsEqual(ListItem.Property(Event.Level),warning)">FFE0B04A</value>
+		<value>40FFFFFF</value>
+	</variable>
+	<variable name="SettingsModernEventLevelVar">
+		<value condition="String.IsEqual(ListItem.Property(Event.Level),error)">$LOCALIZE[14118]</value>
+		<value condition="String.IsEqual(ListItem.Property(Event.Level),warning)">$LOCALIZE[14117]</value>
+	</variable>
+	<variable name="SettingsModernEventCountVar">
+		<value>$INFO[Container(7000).NumItems] $LOCALIZE[31701][COLOR 40FFFFFF]   |   [/COLOR]$INFO[Container.SortOrder]</value>
+	</variable>
+	<include name="SettingsModernEventHeader">
+		<control type="group">
+			<visible>$EXP[SettingsModern]</visible>
+			<control type="label">
+				<left>988</left>
+				<top>94</top>
+				<width>800</width>
+				<height>40</height>
+				<align>right</align>
+				<font>Font22_Reg</font>
+				<textcolor>$VAR[ModernSub8CVar]</textcolor>
+				<label>$VAR[SettingsModernEventCountVar]</label>
+			</control>
+		</control>
+	</include>
+	<include name="SettingsModernEventRow">
+		<param name="focused">false</param>
+		<definition>
+			<control type="image">
+				<visible>!$PARAM[focused]</visible>
+				<texture border="54,30,54,30" colordiffuse="1AFFFFFF">buttons/modern-settings-line.png</texture>
+			</control>
+			<control type="group">
+				<visible>$PARAM[focused]</visible>
+				<animation effect="fade" start="100" end="35" time="80" condition="[!Control.HasFocus(7000)] + $EXP[MotionNotStill]">Conditional</animation>
+				<animation type="Conditional" condition="[!Control.HasFocus(7000)] + $EXP[MotionStill]"><effect type="fade" start="100" end="35" time="1" /></animation>
+				<control type="image">
+					<left>10</left>
+					<top>6</top>
+					<right>10</right>
+					<bottom>6</bottom>
+					<texture border="20" colordiffuse="17FFFFFF">buttons/modern-chip.png</texture>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>6</top>
+					<right>10</right>
+					<bottom>6</bottom>
+					<texture border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-tilering.png</texture>
+				</control>
+			</control>
+			<control type="image">
+				<left>28</left>
+				<top>22</top>
+				<width>5</width>
+				<height>56</height>
+				<texture colordiffuse="$VAR[SettingsModernEventColorVar]">colors/white.png</texture>
+			</control>
+			<control type="image">
+				<left>50</left>
+				<top>18</top>
+				<width>64</width>
+				<height>64</height>
+				<aspectratio>keep</aspectratio>
+				<texture fallback="DefaultIconInfo.png">$INFO[ListItem.Icon]</texture>
+			</control>
+			<control type="label">
+				<left>138</left>
+				<top>12</top>
+				<width>1100</width>
+				<height>40</height>
+				<font>Font28_Bold</font>
+				<textcolor>$VAR[ModernTextE6Var]</textcolor>
+				<scroll>false</scroll>
+				<label>$INFO[ListItem.Label]</label>
+			</control>
+			<control type="label">
+				<left>138</left>
+				<top>52</top>
+				<width>1250</width>
+				<height>36</height>
+				<font>Font23_Reg</font>
+				<textcolor>$VAR[ModernSub8CVar]</textcolor>
+				<scroll>$PARAM[focused]</scroll>
+				<label>$INFO[ListItem.Property(Event.Description)]</label>
+			</control>
+			<control type="label">
+				<right>36</right>
+				<top>12</top>
+				<width>420</width>
+				<height>40</height>
+				<align>right</align>
+				<font>Font23_Reg</font>
+				<textcolor>$VAR[ModernSub8CVar]</textcolor>
+				<label>$INFO[ListItem.Label2]</label>
+			</control>
+			<control type="label">
+				<right>36</right>
+				<top>52</top>
+				<width>300</width>
+				<height>36</height>
+				<align>right</align>
+				<font>Font23_Bold_Caps</font>
+				<textcolor>$VAR[SettingsModernEventColorVar]</textcolor>
+				<label>$VAR[SettingsModernEventLevelVar]</label>
+			</control>
+		</definition>
+	</include>
+	<include name="SettingsModernEventLayouts">
+		<itemlayout height="100" condition="Skin.HasSetting(SettingsModern)">
+			<include>SettingsModernEventRow</include>
+		</itemlayout>
+		<focusedlayout height="100" condition="Skin.HasSetting(SettingsModern)">
+			<include content="SettingsModernEventRow">
+				<param name="focused">true</param>
+			</include>
+		</focusedlayout>
+	</include>
+
+	<!-- Settings dialogs (DialogAddonSettings 1742 wide, DialogSettings 1220): glass card, header, dividers (dialog group coords) -->
+	<include name="SettingsModernDialogChrome">
+		<param name="width" />
+		<param name="side">false</param>
+		<param name="buttonsx" />
+		<param name="title" />
+		<definition>
+			<control type="group">
+				<visible>$EXP[SettingsModern]</visible>
+				<control type="image">
+					<visible>$PARAM[side] + $EXP[SettingsModernGlass]</visible>
+					<width>360</width>
+					<height>760</height>
+					<texture border="20" colordiffuse="30000000">buttons/modern-settings-side.png</texture>
+				</control>
+				<control type="image">
+					<visible>$PARAM[side]</visible>
+					<left>360</left>
+					<width>1</width>
+					<height>760</height>
+					<texture colordiffuse="14FFFFFF">colors/white.png</texture>
+				</control>
+				<control type="image">
+					<left>$PARAM[buttonsx]</left>
+					<top>90</top>
+					<width>1</width>
+					<height>600</height>
+					<texture colordiffuse="14FFFFFF">colors/white.png</texture>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>690</top>
+					<width>$PARAM[width]</width>
+					<height>1</height>
+					<texture colordiffuse="14FFFFFF">colors/white.png</texture>
+				</control>
+				<control type="label">
+					<left>40</left>
+					<top>14</top>
+					<width>900</width>
+					<height>30</height>
+					<font>Font_Modern_Kicker</font>
+					<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+					<label>$LOCALIZE[5]</label>
+				</control>
+				<control type="label">
+					<left>40</left>
+					<top>40</top>
+					<width>1100</width>
+					<height>48</height>
+					<font>Font33_Bold</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$PARAM[title]</label>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<include name="SettingsModernRadioW1038">
+		<!-- radioposx first: the first tag wins over SettingsModernRadio's 1283 -->
+		<radioposx>926</radioposx>
+		<include>SettingsModernRadio</include>
+	</include>
+	<include name="SettingsModernRadioW280">
+		<textoffsetx>20</textoffsetx>
+		<radioposx>200</radioposx>
+		<include>SettingsModernRadio</include>
+	</include>
+	<include name="SettingsModernRadioW400">
+		<radioposx>288</radioposx>
+		<include>SettingsModernRadio</include>
+	</include>
+	<!-- Madnox panel titles (dashboard family): mixed case instead of the Classic caps font -->
+	<include name="SettingsModernPanelTitle">
+		<font>Font33_Bold</font>
+		<textcolor>$VAR[PanelTextColorVar]</textcolor>
+	</include>
+	<include name="SettingsModernRadioW858">
+		<!-- radioposx first: the first tag wins over SettingsModernRadio's 1283 -->
+		<radioposx>746</radioposx>
+		<include>SettingsModernRadio</include>
+	</include>
+	<!-- dialog action buttons 28 / 29 / 30 (Modern twin of DialogButtonAction; Kodi sets the labels) -->
+	<include name="SettingsModernDialogAction">
+		<param name="id" />
+		<param name="label" />
+		<definition>
+			<control type="button" id="$PARAM[id]">
+				<width>280</width>
+				<height>72</height>
+				<align>center</align>
+				<font>Font28_Reg</font>
+				<textoffsetx>20</textoffsetx>
+				<wrapmultiline>false</wrapmultiline>
+				<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				<focusedcolor>$VAR[PanelFocusTextColorVar]</focusedcolor>
+				<disabledcolor>$VAR[PanelDisabledTextColorVar]</disabledcolor>
+				<texturefocus border="54,30,54,30" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-row.png</texturefocus>
+				<texturenofocus border="54,30,54,30" colordiffuse="1FFFFFFF">buttons/modern-settings-row.png</texturenofocus>
+				<label>$PARAM[label]</label>
+			</control>
+		</definition>
+	</include>
+	<!-- ===================================================================== Favourites window (2026-10-06) -->
+	<expression name="FavouritesModern">[Control.IsVisible(50) + Skin.HasSetting(View50Modern)] | [Control.IsVisible(51) + Skin.HasSetting(View51Modern)]</expression>
+	<!-- what selecting the favourite does (ListItem.FileNameAndPath = favourites://<builtin>(...)/ ) -->
+	<variable name="FavouritesActionVar">
+		<value condition="String.Contains(ListItem.FileNameAndPath,favourites://PlayMedia) | String.Contains(ListItem.FileNameAndPath,favourites://PlayList)">$LOCALIZE[31703]</value>
+		<value condition="String.Contains(ListItem.FileNameAndPath,favourites://ActivateWindow)">$LOCALIZE[31704]</value>
+		<value condition="String.Contains(ListItem.FileNameAndPath,favourites://RunScript) | String.Contains(ListItem.FileNameAndPath,favourites://RunAddon) | String.Contains(ListItem.FileNameAndPath,favourites://RunPlugin)">$LOCALIZE[31705]</value>
+	</variable>
+	<variable name="FavouritesKickerVar">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0)">$LOCALIZE[20338]$INFO[Container(9901).ListItem.Year,   |   ]$INFO[Container(9901).ListItem.Genre,   |   ]</value>
+		<value condition="Integer.IsGreater(Container(9902).NumItems,0)">$LOCALIZE[20364]$INFO[Container(9902).ListItem.Year,   |   ]$INFO[Container(9902).ListItem.Genre,   |   ]</value>
+		<value condition="!String.IsEmpty(ListItem.Property(Addon.Creator))">$LOCALIZE[24000]$INFO[ListItem.Property(Addon.Creator),   |   ]$INFO[ListItem.Property(Addon.Version),   |   v]</value>
+		<value>$LOCALIZE[1036]</value>
+	</variable>
+	<!-- Narrow card (beside the list): type + year only on the kicker row; genre moves to row 2 -->
+	<variable name="FavouritesKickerShortVar">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0)">$LOCALIZE[20338]$INFO[Container(9901).ListItem.Year,   |   ]</value>
+		<value condition="Integer.IsGreater(Container(9902).NumItems,0)">$LOCALIZE[20364]$INFO[Container(9902).ListItem.Year,   |   ]</value>
+		<value condition="!String.IsEmpty(ListItem.Property(Addon.Creator))">$LOCALIZE[24000]$INFO[ListItem.Property(Addon.Version),   |   v]</value>
+		<value>$LOCALIZE[1036]</value>
+	</variable>
+	<variable name="FavouritesRow2Var">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0) + !String.IsEmpty(Container(9901).ListItem.Genre)">$INFO[Container(9901).ListItem.Genre]</value>
+		<value condition="Integer.IsGreater(Container(9902).NumItems,0) + !String.IsEmpty(Container(9902).ListItem.Genre)">$INFO[Container(9902).ListItem.Genre]</value>
+		<value condition="!String.IsEmpty(ListItem.Property(Addon.Creator))">$INFO[ListItem.Property(Addon.Creator)]</value>
+		<value>$LOCALIZE[31706]</value>
+	</variable>
+	<variable name="FavouritesRatingVar">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0) + !String.IsEmpty(Container(9901).ListItem.Rating)">$LOCALIZE[563]  $INFO[Container(9901).ListItem.Rating]</value>
+		<value condition="Integer.IsGreater(Container(9902).NumItems,0) + !String.IsEmpty(Container(9902).ListItem.Rating)">$LOCALIZE[563]  $INFO[Container(9902).ListItem.Rating]</value>
+	</variable>
+	<variable name="FavouritesRuntimeVar">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0) + !String.IsEmpty(Container(9901).ListItem.Duration)">$INFO[Container(9901).ListItem.Duration(mins)] $LOCALIZE[12391]</value>
+	</variable>
+	<variable name="FavouritesProgressVar">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0) + Integer.IsGreater(Container(9901).ListItem.PercentPlayed,0)">$LOCALIZE[575]  $INFO[Container(9901).ListItem.PercentPlayed]%</value>
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0) + Integer.IsGreater(Container(9901).ListItem.PlayCount,0)">$LOCALIZE[16102]</value>
+		<value condition="Integer.IsGreater(Container(9902).NumItems,0) + Integer.IsGreater(Container(9902).ListItem.PlayCount,0)">$LOCALIZE[16102]</value>
+	</variable>
+	<variable name="FavouritesPlotVar">
+		<value condition="Integer.IsGreater(Container(9901).NumItems,0) + !String.IsEmpty(Container(9901).ListItem.Plot)">$INFO[Container(9901).ListItem.Plot]</value>
+		<value condition="Integer.IsGreater(Container(9902).NumItems,0) + !String.IsEmpty(Container(9902).ListItem.Plot)">$INFO[Container(9902).ListItem.Plot]</value>
+		<value condition="!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Plot))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Plot)]</value>
+		<value>$INFO[ListItem.Plot]</value>
+	</variable>
+	<include name="FavouritesModernChip">
+		<param name="label" />
+		<param name="show" />
+		<definition>
+			<control type="button">
+				<visible>$PARAM[show]</visible>
+				<width>auto</width>
+				<height>38</height>
+				<enable>false</enable>
+				<textoffsetx>18</textoffsetx>
+				<font>Font22_Reg</font>
+				<texturenofocus border="18" colordiffuse="17FFFFFF">buttons/modern-chip.png</texturenofocus>
+				<texturefocus border="18" colordiffuse="17FFFFFF">buttons/modern-chip.png</texturefocus>
+				<disabledcolor>$VAR[ModernTextD9Var]</disabledcolor>
+				<label>$PARAM[label]</label>
+			</control>
+		</definition>
+	</include>
+	<include name="FavouritesModernHUD">
+		<param name="visible" />
+		<param name="right">0</param>
+		<definition>
+			<control type="group">
+				<visible>$PARAM[visible] + $EXP[FavouritesModern]</visible>
+				<include>AnimationVisibleFade</include>
+				<left>24</left>
+				<right>$PARAM[right]</right>
+				<bottom>12</bottom>
+				<height>158</height>
+				<control type="image">
+					<texture border="20" colordiffuse="$VAR[ModernGlassD9Var]">buttons/modern-panel.png</texture>
+				</control>
+				<control type="image">
+					<left>24</left>
+					<top>20</top>
+					<width>118</width>
+					<height>118</height>
+					<aspectratio align="center" aligny="center">keep</aspectratio>
+					<texture fallback="DefaultIconError.png" diffuse="diffuse/rounded5-220x220.png">$INFO[ListItem.Icon]</texture>
+				</control>
+				<control type="group">
+					<left>166</left>
+					<right>28</right>
+					<control type="label">
+						<top>14</top>
+						<!-- narrow card (right=705): kicker = type + year only, genre on row 2 (2026-10-08) -->
+						<width>$PARAM[kickerwidth]</width>
+						<height>30</height>
+						<font>Font_Modern_Kicker</font>
+						<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+						<label>$VAR[$PARAM[kickervar]]</label>
+					</control>
+					<control type="grouplist">
+						<top>10</top>
+						<right>0</right>
+						<width>760</width>
+						<height>38</height>
+						<orientation>horizontal</orientation>
+						<align>right</align>
+						<itemgap>10</itemgap>
+						<usecontrolcoords>true</usecontrolcoords>
+						<include content="FavouritesModernChip">
+							<param name="label">$VAR[FavouritesProgressVar]</param>
+							<param name="show">[Integer.IsGreater(Container(9901).NumItems,0) + [Integer.IsGreater(Container(9901).ListItem.PercentPlayed,0) | Integer.IsGreater(Container(9901).ListItem.PlayCount,0)]] | [Integer.IsGreater(Container(9902).NumItems,0) + Integer.IsGreater(Container(9902).ListItem.PlayCount,0)]</param>
+						</include>
+						<include content="FavouritesModernChip">
+							<param name="label">$VAR[FavouritesRuntimeVar]</param>
+							<param name="show">Integer.IsGreater(Container(9901).NumItems,0) + !String.IsEmpty(Container(9901).ListItem.Duration)</param>
+						</include>
+						<include content="FavouritesModernChip">
+							<param name="label">$VAR[FavouritesRatingVar]</param>
+							<param name="show">[Integer.IsGreater(Container(9901).NumItems,0) + !String.IsEmpty(Container(9901).ListItem.Rating)] | [Integer.IsGreater(Container(9902).NumItems,0) + !String.IsEmpty(Container(9902).ListItem.Rating)]</param>
+						</include>
+						<control type="button">
+							<visible>String.Contains(ListItem.FileNameAndPath,favourites://PlayMedia) | String.Contains(ListItem.FileNameAndPath,favourites://PlayList) | String.Contains(ListItem.FileNameAndPath,favourites://ActivateWindow) | String.Contains(ListItem.FileNameAndPath,favourites://RunScript) | String.Contains(ListItem.FileNameAndPath,favourites://RunAddon) | String.Contains(ListItem.FileNameAndPath,favourites://RunPlugin)</visible>
+							<width>auto</width>
+							<height>38</height>
+							<enable>false</enable>
+							<textoffsetx>18</textoffsetx>
+							<font>Font22_Reg</font>
+							<texturenofocus border="18" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-chip.png</texturenofocus>
+							<texturefocus border="18" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-chip.png</texturefocus>
+							<disabledcolor>$VAR[PanelFocusTextColorVar]</disabledcolor>
+							<label>$VAR[FavouritesActionVar]</label>
+						</control>
+					</control>
+					<control type="image">
+						<visible>!String.IsEmpty(Control.GetLabel(9910))</visible>
+						<top>46</top>
+						<width>380</width>
+						<height>46</height>
+						<aspectratio align="left">keep</aspectratio>
+						<texture>$INFO[Control.GetLabel(9910)]</texture>
+					</control>
+					<control type="label">
+						<visible>String.IsEmpty(Control.GetLabel(9910))</visible>
+						<top>46</top>
+						<width>640</width>
+						<height>46</height>
+						<font>Font33_Bold</font>
+						<textcolor>$VAR[PanelTextColorVar]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<control type="label">
+						<top>52</top>
+						<right>0</right>
+						<width>560</width>
+						<height>34</height>
+						<align>right</align>
+						<font>Font22_Reg</font>
+						<textcolor>$VAR[ModernSub80Var]</textcolor>
+						<label>$PARAM[row2label]</label>
+					</control>
+					<control type="textbox">
+						<top>94</top>
+						<height>60</height>
+						<font>Font22_Reg</font>
+						<textcolor>$VAR[ModernSubBFVar]</textcolor>
+						<label>$VAR[FavouritesPlotVar]</label>
+						<autoscroll time="3000" delay="5000" repeat="6000">true</autoscroll>
+					</control>
+				</control>
+			</control>
+		</definition>
+	</include>
+	<!-- no favourites yet (both styles) -->
+	<include name="FavouritesEmptyState">
+		<control type="group">
+			<visible>Integer.IsEqual(Container.NumItems,0) + !Control.HasFocus(9050)</visible>
+			<include>AnimationVisibleFade</include>
+			<centerleft>50%</centerleft>
+			<width>1100</width>
+			<top>380</top>
+			<height>320</height>
+			<control type="image">
+				<centerleft>50%</centerleft>
+				<width>96</width>
+				<height>96</height>
+				<aspectratio>keep</aspectratio>
+				<texture colordiffuse="$VAR[PanelHighlightColorVar]">$VAR[IconPathVar]star.png</texture>
+			</control>
+			<control type="label">
+				<top>120</top>
+				<height>60</height>
+				<align>center</align>
+				<font>Font44_Bold</font>
+				<textcolor>$VAR[PanelTextColorVar]</textcolor>
+				<label>$LOCALIZE[31707]</label>
+			</control>
+			<control type="textbox">
+				<top>190</top>
+				<height>80</height>
+				<align>center</align>
+				<font>Font28_Reg</font>
+				<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				<label>$LOCALIZE[31708] "$LOCALIZE[14076]".</label>
+			</control>
+		</control>
+	</include>
+	<!-- ===================================================================== Kodi log viewer (Custom_1138_KodiLog.xml, kodi_log.py) -->
+	<variable name="KodiLogLevelColorVar">
+		<value condition="String.IsEqual(ListItem.Property(Level),error)">FFE2574C</value>
+		<value condition="String.IsEqual(ListItem.Property(Level),warning)">FFE0B04A</value>
+		<value condition="String.IsEqual(ListItem.Property(Level),debug)">26FFFFFF</value>
+		<value>50FFFFFF</value>
+	</variable>
+	<variable name="KodiLogTextColorVar">
+		<value condition="String.IsEqual(ListItem.Property(Level),error)">FFFFD0D0</value>
+		<value condition="String.IsEqual(ListItem.Property(Level),warning)">FFFFE7B3</value>
+		<value condition="String.IsEqual(ListItem.Property(Level),debug)">FF7D8794</value>
+		<value>FFC9D1D9</value>
+	</variable>
+	<!-- Event log tile subtitle: this session's error/warning count once the Kodi log viewer has been opened (kodi_log.py load) -->
+	<variable name="EventLogTileSubVar">
+		<value condition="!String.IsEmpty(Window(Home).Property(MadnoxLog.TileText))">$INFO[Window(Home).Property(MadnoxLog.TileText)]</value>
+		<value>$LOCALIZE[31691]</value>
+	</variable>
+	<!-- header pill: fixed-size button; "selected" = a faint highlight chip behind it when not focused -->
+	<include name="KodiLogPill">
+		<param name="id" />
+		<param name="left" />
+		<param name="width" />
+		<param name="label" />
+		<param name="selected">false</param>
+		<param name="onleft" />
+		<param name="onright" />
+		<param name="ondown">7100</param>
+		<param name="onclick">noop</param>
+		<definition>
+			<control type="image">
+				<left>$PARAM[left]</left>
+				<top>88</top>
+				<width>$PARAM[width]</width>
+				<height>48</height>
+				<texture border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-chip.png</texture>
+				<animation effect="fade" start="45" end="45" time="0" condition="true">Conditional</animation>
+				<visible>$PARAM[selected] + !Control.HasFocus($PARAM[id])</visible>
+			</control>
+			<control type="button" id="$PARAM[id]">
+				<left>$PARAM[left]</left>
+				<top>88</top>
+				<width>$PARAM[width]</width>
+				<height>48</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textoffsetx>0</textoffsetx>
+				<font>Font23_Reg</font>
+				<textcolor>$VAR[ModernTextE6Var]</textcolor>
+				<focusedcolor>FFFFFFFF</focusedcolor>
+				<label>$PARAM[label]</label>
+				<texturefocus border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-chip.png</texturefocus>
+				<texturenofocus border="20" colordiffuse="1FFFFFFF">buttons/modern-chip.png</texturenofocus>
+				<ondown>$PARAM[ondown]</ondown>
+				<onleft>$PARAM[onleft]</onleft>
+				<onright>$PARAM[onright]</onright>
+				<onclick>$PARAM[onclick]</onclick>
+			</control>
+		</definition>
+	</include>
+	<include name="KodiLogRow">
+		<param name="focused">false</param>
+		<definition>
+			<control type="group">
+				<visible>$PARAM[focused]</visible>
+				<animation effect="fade" start="100" end="35" time="80" condition="[!Control.HasFocus(7100)] + $EXP[MotionNotStill]">Conditional</animation>
+				<animation type="Conditional" condition="[!Control.HasFocus(7100)] + $EXP[MotionStill]"><effect type="fade" start="100" end="35" time="1" /></animation>
+				<control type="image">
+					<left>10</left>
+					<top>3</top>
+					<right>10</right>
+					<bottom>3</bottom>
+					<texture border="20" colordiffuse="17FFFFFF">buttons/modern-chip.png</texture>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>3</top>
+					<right>10</right>
+					<bottom>3</bottom>
+					<texture border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-settings-tilering.png</texture>
+				</control>
+			</control>
+			<control type="image">
+				<left>28</left>
+				<top>12</top>
+				<width>5</width>
+				<height>34</height>
+				<texture colordiffuse="$VAR[KodiLogLevelColorVar]">colors/white.png</texture>
+			</control>
+			<control type="label">
+				<left>50</left>
+				<width>150</width>
+				<height>58</height>
+				<aligny>center</aligny>
+				<font>Font23_Reg</font>
+				<textcolor>$VAR[ModernSub8CVar]</textcolor>
+				<label>$INFO[ListItem.Label2]</label>
+			</control>
+			<control type="label">
+				<left>200</left>
+				<width>1380</width>
+				<height>58</height>
+				<aligny>center</aligny>
+				<font>Font23_Reg</font>
+				<textcolor>$VAR[KodiLogTextColorVar]</textcolor>
+				<scroll>false</scroll>
+				<label>$INFO[ListItem.Property(Source),[COLOR FF8FB8D8],[/COLOR]   ]$INFO[ListItem.Label]</label>
+			</control>
+			<control type="label">
+				<right>36</right>
+				<width>110</width>
+				<height>58</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>Font23_Reg</font>
+				<textcolor>$VAR[ModernSub8CVar]</textcolor>
+				<label>$INFO[ListItem.Property(Count),×]</label>
+			</control>
+		</definition>
+	</include>
+</includes>
