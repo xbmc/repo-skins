@@ -1,0 +1,1985 @@
+<?xml version="1.0" encoding="utf-8"?>
+<window>
+	<defaultcontrol>8000</defaultcontrol>
+	<menucontrol>9050</menucontrol>
+
+	<!-- Added For Grid Widget: Navigate to specific weather tabs based on Home property -->
+	<onload condition="!String.IsEmpty(Window(Home).Property(MadnoxWeatherTab))">SetFocus(8000)</onload>
+	<onload condition="!String.IsEmpty(Window(Home).Property(MadnoxWeatherTab))">Action(FirstPage)</onload>
+
+	<!-- Navigate to Daily (1 down from Overview) -->
+	<onload condition="String.IsEqual(Window(Home).Property(MadnoxWeatherTab),Daily)">Action(Down)</onload>
+
+	<!-- Navigate to Hourly (2 down from Overview) -->
+	<onload condition="String.IsEqual(Window(Home).Property(MadnoxWeatherTab),Hourly)">Action(Down)</onload>
+	<onload condition="String.IsEqual(Window(Home).Property(MadnoxWeatherTab),Hourly)">Action(Down)</onload>
+
+	<!-- Clear the memory so standard navigation behaves normally afterwards -->
+	<onload>ClearProperty(MadnoxWeatherTab,Home)</onload>
+
+	<controls>
+		<!-- Backdrop -->
+		<include content="BackgroundDefault">
+			<param name="imagepath">$VAR[WeatherBackgroundVar]</param>
+			<param name="animatedfanart">Skin.HasSetting(WeatherAnimatedFanart)</param>
+		</include>
+		<!-- Floor -->
+		<include content="Floor">
+			<param name="visible">Skin.HasSetting(WeatherHideFloor)</param>
+		</include>
+		<!-- Panel -->
+		<control type="group">
+			<include>AnimationZoomWindow</include>
+			<include content="PanelSide">
+				<param name="reflect">!Skin.HasSetting(WeatherHideReflect)</param>
+				<param name="visible">$EXP[SettingsClassicPanel]</param>
+			</include>
+			<!-- Modern (SettingsModern): the settings windows' glass panel, same rect + side pane (2026-10-07, audit A7) -->
+			<include>SettingsModernPanel</include>
+		</control>
+		<!-- Content -->
+		<control type="group">
+			<include>AnimationZoomWindow</include>
+
+			<!-- Side Menu -->
+			<control type="panel" id="8000">
+				<left>100</left>
+				<top>150</top>
+				<width>324</width>
+				<height>680</height>
+				<onleft>9050</onleft>
+				<onright condition="Container(8000).HasFocus(1)">8001</onright>
+				<onright condition="Container(8000).HasFocus(2)">8002</onright>
+				<onright condition="Container(8000).HasFocus(3)">8003</onright>
+				<onright condition="Container(8000).HasFocus(4)">8004</onright>
+				<onright condition="Container(8000).HasFocus(5)">8005</onright>
+				<onright condition="Container(8000).HasFocus(7) + !Skin.HasSetting(WeatherMapsClassic)">8011</onright>
+				<onright condition="Container(8000).HasFocus(8) + !Skin.HasSetting(WeatherMapsClassic)">8012</onright>
+				<onright condition="Container(8000).HasFocus(9) + !Skin.HasSetting(WeatherMapsClassic)">8013</onright>
+				<onright condition="Container(8000).HasFocus(10) + !Skin.HasSetting(WeatherMapsClassic)">8014</onright>
+				<onright condition="Container(8000).HasFocus(11) + !Skin.HasSetting(WeatherMapsClassic)">8015</onright>
+				<animation effect="fade" start="100" end="0" time="250" condition="[ControlGroup(8010).HasFocus()] + $EXP[MotionNotStill]">Conditional</animation>
+				<animation type="Conditional" condition="[ControlGroup(8010).HasFocus()] + $EXP[MotionStill]"><effect type="fade" start="100" end="0" time="1" /></animation>
+				<itemlayout height="67" condition="!Skin.HasSetting(SettingsModern)">
+					<control type="label">
+						<include>SettingsLeftButton</include>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+				</itemlayout>
+				<focusedlayout height="67" condition="!Skin.HasSetting(SettingsModern)">
+					<control type="image">
+						<texture border="10" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/list-select-focus.png</texture>
+					</control>
+					<control type="label">
+						<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+						<include>SettingsLeftButton</include>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+				</focusedlayout>
+				<include content="SettingsModernLeftListLayouts">
+					<param name="id">8000</param>
+				</include>
+				<content>
+					<item id="1">
+						<label>$LOCALIZE[31092]</label>
+					</item>
+					<item id="2">
+						<label>$LOCALIZE[31090]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Daily.IsFetched))</visible>
+					</item>
+					<item id="3">
+						<label>$LOCALIZE[33034]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(36Hour.IsFetched))</visible>
+					</item>
+					<item id="4">
+						<label>$LOCALIZE[33037]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Weekend.IsFetched))</visible>
+					</item>
+					<item id="5">
+						<label>$LOCALIZE[33036]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Hourly.IsFetched))</visible>
+					</item>
+					<item id="6">
+						<visible>String.IsEqual(Weather.plugin,weather.ozweather)</visible>
+						<label>$LOCALIZE[31091]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Radar))</visible>
+					</item>
+					<item id="7">
+						<label fallback="1448">$INFO[Window(weather).Property(Map.1.Heading)]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Map.1.Area)) + !String.IsEmpty(Window(weather).Property(Map.IsFetched))</visible>
+					</item>
+					<item id="8">
+						<label fallback="387">$INFO[Window(weather).Property(Map.2.Heading)]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Map.2.Area)) + !String.IsEmpty(Window(weather).Property(Map.IsFetched))</visible>
+					</item>
+					<item id="9">
+						<label fallback="1375">$INFO[Window(weather).Property(Map.3.Heading)]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Map.3.Area)) + !String.IsEmpty(Window(weather).Property(Map.IsFetched))</visible>
+					</item>
+					<item id="10">
+						<label fallback="404">$INFO[Window(weather).Property(Map.4.Heading)]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Map.4.Area)) + !String.IsEmpty(Window(weather).Property(Map.IsFetched))</visible>
+					</item>
+					<item id="11">
+						<label fallback="1376">$INFO[Window(weather).Property(Map.5.Heading)]</label>
+						<visible>!String.IsEmpty(Window(weather).Property(Map.5.Area)) + !String.IsEmpty(Window(weather).Property(Map.IsFetched))</visible>
+					</item>
+				</content>
+			</control>
+
+			<!-- Focus 1: Supercharged Overview Dashboard -->
+			<control type="group">
+				<visible>Container(8000).HasFocus(1)</visible>
+				<left>450</left>
+				<top>140</top>
+				<width>1350</width>
+				<height>780</height>
+
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="slide" start="100,0" end="0,0" time="400" tween="cubic" easing="out" condition="$EXP[MotionFull]">Visible</animation>
+				<animation type="Visible" condition="$EXP[MotionReduced]"><effect type="fade" start="0" end="100" time="150" /></animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+				<!-- Alert Strip -->
+				<control type="group">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Alert))</visible>
+					<left>0</left>
+					<top>0</top>
+					<width>1325</width>
+					<height>48</height>
+					<animation effect="fade" start="0" end="100" time="600" condition="$EXP[MotionNotStill]">Visible</animation>
+					<animation effect="fade" start="100" end="0" time="300" condition="$EXP[MotionNotStill]">Hidden</animation>
+					<control type="image">
+						<width>1325</width>
+						<height>48</height>
+						<texture colordiffuse="CC884400" border="16">weather/card.png</texture>
+					</control>
+					<control type="label">
+						<left>12</left>
+						<top>6</top>
+						<width>38</width>
+						<height>36</height>
+						<font>Font28_Icon</font>
+						<textcolor>FFFFA500</textcolor>
+						<label />
+					</control>
+					<control type="label">
+						<left>60</left>
+						<top>8</top>
+						<right>20</right>
+						<height>32</height>
+						<font>Font28_Reg</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<scroll>true</scroll>
+						<label>$INFO[Window(weather).Property(Current.Alert)]</label>
+					</control>
+				</control>
+
+				<!-- Widget Row: Hero + Details (ALERT OFFSET) -->
+				<control type="group">
+					<left>0</left>
+					<top>58</top>
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Alert))</visible>
+					<width>1325</width>
+					<height>730</height>
+					<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+					<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+					<!-- Widget 1: Hero (Current Weather) -->
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>650</width>
+						<height>370</height>
+
+						<control type="image">
+							<width>650</width>
+							<height>370</height>
+							<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+						</control>
+
+						<control type="multiimage">
+							<left>30</left>
+							<top>30</top>
+							<width>230</width>
+							<height>230</height>
+							<imagepath>$INFO[Skin.String(WeatherIcons.path)]$INFO[Window(weather).Property(Current.FanartCode)]$INFO[Skin.String(WeatherIcons.ext)]</imagepath>
+							<include>WeatherIconAnimation</include>
+						</control>
+
+						<control type="label">
+							<left>280</left>
+							<top>50</top>
+							<width>340</width>
+							<height>90</height>
+							<font>Font80_Bold</font>
+							<textcolor>$VAR[PanelTextColorVar]</textcolor>
+							<label>$INFO[Window(weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]</label>
+						</control>
+						<control type="label">
+							<left>280</left>
+							<top>155</top>
+							<width>340</width>
+							<height>40</height>
+							<font>Font36_Reg</font>
+							<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+							<label>$INFO[Window(weather).Property(Current.Condition)]</label>
+						</control>
+						<control type="label">
+							<left>280</left>
+							<top>200</top>
+							<width>340</width>
+							<height>36</height>
+							<font>Font28_Reg</font>
+							<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+							<label>$LOCALIZE[402] $INFO[Window(weather).Property(Current.FeelsLike)]$INFO[System.TemperatureUnits]</label>
+						</control>
+						<control type="label">
+							<left>30</left>
+							<top>300</top>
+							<width>590</width>
+							<height>34</height>
+							<font>Font28_Reg</font>
+							<textcolor>grey</textcolor>
+							<label>$INFO[Window(weather).Property(Location)]</label>
+						</control>
+						<control type="label">
+							<left>30</left>
+							<top>335</top>
+							<width>590</width>
+							<height>30</height>
+							<font>Font25_Reg</font>
+							<textcolor>grey</textcolor>
+							<label>$LOCALIZE[12014] $INFO[Window(weather).Property(Updated)]</label>
+						</control>
+					</control>
+
+					<!-- WIDGET 2 ALERT-OFFSET placeholder — moved to Overview level -->
+
+					<!-- WIDGET 3: 7-Day Forecast Strip (ALERT OFFSET) -->
+					<control type="panel" id="8001">
+						<left>0</left>
+						<top>385</top>
+						<width>1325</width>
+						<height>330</height>
+						<onleft>8000</onleft>
+						<onup>8000</onup>
+						<ondown>8000</ondown>
+						<orientation>horizontal</orientation>
+						<itemlayout width="189">
+							<control type="image">
+								<bordersize>5</bordersize>
+								<texture colordiffuse="BB000000" border="16">weather/card.png</texture>
+							</control>
+							<control type="image">
+								<bordersize>5</bordersize>
+								<texture colordiffuse="30FFFFFF" border="16">weather/card-rim.png</texture>
+							</control>
+							<control type="label">
+								<top>15</top>
+								<width>189</width>
+								<height>40</height>
+								<align>center</align>
+								<font>Font28_Bold_Caps</font>
+								<textcolor>$VAR[PanelTextColorVar]</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="multiimage">
+								<top>54</top>
+								<height>98</height>
+								<include>WeatherIconAnimation</include>
+								<imagepath background="true">$INFO[ListItem.Icon]</imagepath>
+							</control>
+							<control type="textbox">
+								<top>150</top>
+								<left>12</left>
+								<width>165</width>
+								<height>86</height>
+								<autoscroll>false</autoscroll>
+								<align>center</align>
+								<aligny>top</aligny>
+								<wrapmultiline>true</wrapmultiline>
+								<font>Font29_Cond</font>
+								<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+								<label>$INFO[ListItem.Label2]</label>
+							</control>
+							<control type="label">
+								<top>230</top>
+								<width>170</width>
+								<left>10</left>
+								<height>90</height>
+								<align>center</align>
+								<aligny>top</aligny>
+								<font>Font25_Reg</font>
+								<wrapmultiline>true</wrapmultiline>
+								<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+								<label>$INFO[ListItem.Property(label3)]</label>
+							</control>
+						</itemlayout>
+
+						<focusedlayout width="189">
+							<control type="group">
+								<animation effect="zoom" start="100" end="104" center="auto" time="200" reversible="true" condition="$EXP[MotionFull]">Focus</animation>
+								<control type="image">
+									<bordersize>5</bordersize>
+									<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+								</control>
+								<control type="image">
+									<bordersize>5</bordersize>
+									<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card-rim.png</texture>
+								</control>
+								<control type="label">
+									<top>15</top>
+									<width>189</width>
+									<height>40</height>
+									<align>center</align>
+									<font>Font28_Bold_Caps</font>
+									<textcolor>$VAR[PanelTextColorVar]</textcolor>
+									<label>$INFO[ListItem.Label]</label>
+								</control>
+								<control type="multiimage">
+									<top>54</top>
+									<height>98</height>
+									<include>WeatherIconAnimation</include>
+									<imagepath background="true">$INFO[ListItem.Icon]</imagepath>
+								</control>
+								<control type="textbox">
+									<top>150</top>
+									<left>12</left>
+									<width>165</width>
+									<height>86</height>
+									<autoscroll>false</autoscroll>
+									<align>center</align>
+									<aligny>top</aligny>
+									<wrapmultiline>true</wrapmultiline>
+									<font>Font29_Cond</font>
+									<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+									<label>$INFO[ListItem.Label2]</label>
+								</control>
+								<control type="label">
+									<top>230</top>
+									<width>170</width>
+									<left>10</left>
+									<height>90</height>
+									<align>center</align>
+									<aligny>top</aligny>
+									<font>Font25_Reg</font>
+									<wrapmultiline>true</wrapmultiline>
+									<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+									<label>$INFO[ListItem.Property(label3)]</label>
+								</control>
+							</control>
+						</focusedlayout>
+						<content>
+							<include content="WeatherDayItem">
+								<param name="item">1</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">2</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">3</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">4</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">5</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">6</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">7</param>
+							</include>
+						</content>
+					</control>
+				</control>
+
+				<!-- WIDGET ROW: Hero + Details (NO-ALERT) -->
+				<control type="group">
+					<left>0</left>
+					<top>10</top>
+					<visible>String.IsEmpty(Window(weather).Property(Current.Alert))</visible>
+					<width>1325</width>
+					<height>760</height>
+					<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+					<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+					<!-- WIDGET 1: Hero (Current Weather) -->
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>650</width>
+						<height>400</height>
+
+						<control type="image">
+							<width>650</width>
+							<height>400</height>
+							<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+						</control>
+
+						<control type="multiimage">
+							<left>30</left>
+							<top>50</top>
+							<width>250</width>
+							<height>250</height>
+							<imagepath>$INFO[Skin.String(WeatherIcons.path)]$INFO[Window(weather).Property(Current.FanartCode)]$INFO[Skin.String(WeatherIcons.ext)]</imagepath>
+							<include>WeatherIconAnimation</include>
+						</control>
+
+						<control type="label">
+							<left>300</left>
+							<top>70</top>
+							<width>320</width>
+							<height>90</height>
+							<font>Font80_Bold</font>
+							<textcolor>$VAR[PanelTextColorVar]</textcolor>
+							<label>$INFO[Window(weather).Property(Current.Temperature)]$INFO[System.TemperatureUnits]</label>
+						</control>
+						<control type="label">
+							<left>300</left>
+							<top>175</top>
+							<width>320</width>
+							<height>40</height>
+							<font>Font36_Reg</font>
+							<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+							<label>$INFO[Window(weather).Property(Current.Condition)]</label>
+						</control>
+						<control type="label">
+							<left>300</left>
+							<top>222</top>
+							<width>320</width>
+							<height>36</height>
+							<font>Font28_Reg</font>
+							<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+							<label>$LOCALIZE[402] $INFO[Window(weather).Property(Current.FeelsLike)]$INFO[System.TemperatureUnits]</label>
+						</control>
+						<control type="label">
+							<left>40</left>
+							<top>318</top>
+							<width>570</width>
+							<height>34</height>
+							<font>Font28_Reg</font>
+							<textcolor>grey</textcolor>
+							<label>$INFO[Window(weather).Property(Location)]</label>
+						</control>
+						<control type="label">
+							<left>40</left>
+							<top>354</top>
+							<width>570</width>
+							<height>30</height>
+							<font>Font25_Reg</font>
+							<textcolor>grey</textcolor>
+							<label>$LOCALIZE[12014] $INFO[Window(weather).Property(Updated)]</label>
+						</control>
+					</control>
+
+					<!-- WIDGET 2 placeholder — moved to Overview level to fix Kodi nested-group top positioning bug -->
+
+					<!-- WIDGET 3: 7-Day Forecast Strip (NO-ALERT) -->
+					<control type="panel" id="8001">
+						<left>0</left>
+						<top>420</top>
+						<width>1325</width>
+						<height>350</height>
+						<onleft>8000</onleft>
+						<onup>8000</onup>
+						<ondown>8000</ondown>
+						<orientation>horizontal</orientation>
+						<itemlayout width="189">
+							<control type="image">
+								<bordersize>5</bordersize>
+								<texture colordiffuse="BB000000" border="16">weather/card.png</texture>
+							</control>
+							<control type="image">
+								<bordersize>5</bordersize>
+								<texture colordiffuse="30FFFFFF" border="16">weather/card-rim.png</texture>
+							</control>
+							<control type="label">
+								<top>15</top>
+								<width>189</width>
+								<height>40</height>
+								<align>center</align>
+								<font>Font23_Bold_Caps</font>
+								<textcolor>$VAR[PanelTextColorVar]</textcolor>
+								<label>$INFO[ListItem.Label]</label>
+							</control>
+							<control type="multiimage">
+								<top>54</top>
+								<height>98</height>
+								<include>WeatherIconAnimation</include>
+								<imagepath background="true">$INFO[ListItem.Icon]</imagepath>
+							</control>
+							<control type="textbox">
+								<top>152</top>
+								<left>12</left>
+								<width>165</width>
+								<height>86</height>
+								<autoscroll>false</autoscroll>
+								<align>center</align>
+								<aligny>top</aligny>
+								<wrapmultiline>true</wrapmultiline>
+								<font>Font29_Cond</font>
+								<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+								<label>$INFO[ListItem.Label2]</label>
+							</control>
+							<control type="label">
+								<top>230</top>
+								<width>170</width>
+								<left>10</left>
+								<height>100</height>
+								<align>center</align>
+								<aligny>top</aligny>
+								<font>Font25_Reg</font>
+								<wrapmultiline>true</wrapmultiline>
+								<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+								<label>$INFO[ListItem.Property(label3)]</label>
+							</control>
+						</itemlayout>
+
+						<focusedlayout width="189">
+							<control type="group">
+								<animation effect="zoom" start="100" end="105" center="auto" time="200" reversible="true" condition="$EXP[MotionFull]">Focus</animation>
+								<control type="image">
+									<bordersize>5</bordersize>
+									<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+								</control>
+								<control type="image">
+									<bordersize>5</bordersize>
+									<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card-rim.png</texture>
+								</control>
+								<control type="label">
+									<top>15</top>
+									<width>189</width>
+									<height>40</height>
+									<align>center</align>
+									<font>Font23_Bold_Caps</font>
+									<textcolor>$VAR[PanelTextColorVar]</textcolor>
+									<label>$INFO[ListItem.Label]</label>
+								</control>
+								<control type="multiimage">
+									<top>54</top>
+									<height>98</height>
+									<include>WeatherIconAnimation</include>
+									<imagepath background="true">$INFO[ListItem.Icon]</imagepath>
+								</control>
+								<control type="textbox">
+									<top>152</top>
+									<left>12</left>
+									<width>165</width>
+									<height>86</height>
+									<autoscroll>false</autoscroll>
+									<align>center</align>
+									<aligny>top</aligny>
+									<wrapmultiline>true</wrapmultiline>
+									<font>Font29_Cond</font>
+									<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+									<label>$INFO[ListItem.Label2]</label>
+								</control>
+								<control type="label">
+									<top>230</top>
+									<width>170</width>
+									<left>10</left>
+									<height>100</height>
+									<align>center</align>
+									<aligny>top</aligny>
+									<font>Font25_Reg</font>
+									<wrapmultiline>true</wrapmultiline>
+									<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+									<label>$INFO[ListItem.Property(label3)]</label>
+								</control>
+							</control>
+						</focusedlayout>
+						<content>
+							<include content="WeatherDayItem">
+								<param name="item">1</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">2</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">3</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">4</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">5</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">6</param>
+							</include>
+							<include content="WeatherDayItem">
+								<param name="item">7</param>
+							</include>
+						</content>
+					</control>
+				</control>
+			</control>
+
+			<!-- ═══════════════════════════════════════════════════════════════
+			     WIDGET 2: TODAY DETAILS + ASTRO — direct child of Overview group
+			     Pulled out of nested groups to fix Kodi top-positioning bug.
+			     Coords are relative to the Overview group (left:450 top:140).
+
+			     PIXEL MAP for 650px panel, 40px side padding = 570px usable:
+			       Col A  left=40  width=175  Humidity, DewPoint
+			       Col B  left=230 width=175  UV Index, Visibility
+			       Wind   left=40  width=370  (full-width, spans A+B)
+			       Pressure left=40 width=370
+			       VRule  left=420 width=2
+			       Astro  left=432 width=178  Moon, Sunrise, Sunset
+
+			     Row rhythm (within panel-relative coords, panel top = W2 top):
+			       Heading/Hi-Lo : panel-top + 22
+			       Divider       : panel-top + 66
+			       Outlook       : panel-top + 82
+			       Wind label    : panel-top + 128   value: +162   gap=34px
+			       Hum/UV label  : panel-top + 198   value: +232   gap=34px
+			       Dew/Vis label : panel-top + 268   value: +302   gap=34px
+			       Pressure label: panel-top + 338   value: +372   gap=34px
+			     ═══════════════════════════════════════════════════════════════ -->
+
+			<!-- NO-ALERT version: visible when overview focused + no alert -->
+			<control type="group">
+				<visible>Container(8000).HasFocus(1) + String.IsEmpty(Window(weather).Property(Current.Alert))</visible>
+				<left>1120</left>
+				<top>150</top>
+				<width>650</width>
+				<height>400</height>
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+				<!-- Panel glass -->
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>650</width>
+					<height>400</height>
+					<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+				</control>
+
+				<!-- TODAY heading (left) -->
+				<control type="label">
+					<left>40</left>
+					<top>22</top>
+					<width>220</width>
+					<height>40</height>
+					<font>Font28_Bold_Caps</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$LOCALIZE[33006]</label>
+				</control>
+
+				<!-- Hi / Lo (right of heading) -->
+				<control type="label">
+					<left>270</left>
+					<top>22</top>
+					<width>340</width>
+					<height>40</height>
+					<align>right</align>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<label>[COLOR $VAR[PanelTextColorVar]]Hi:[/COLOR] $INFO[Window(weather).Property(Daily.1.HighTemperature)]  [COLOR $VAR[PanelTextColorVar]]Lo:[/COLOR] $INFO[Window(weather).Property(Daily.1.LowTemperature)]</label>
+				</control>
+
+				<!-- Accent divider -->
+				<control type="image">
+					<left>40</left>
+					<top>66</top>
+					<width>570</width>
+					<height>2</height>
+					<texture colordiffuse="$VAR[PanelHighlightColorVar]">colors/white.png</texture>
+				</control>
+
+				
+
+				<!-- Vertical rule data | astro -->
+				<control type="image">
+					<left>420</left>
+					<top>82</top>
+					<width>2</width>
+					<height>300</height>
+					<texture colordiffuse="22FFFFFF">colors/white.png</texture>
+				</control>
+
+				<!-- WIND label -->
+				<control type="label">
+					<left>40</left>
+					<top>82</top>
+					<width>370</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[404]</label>
+				</control>
+				<!-- WIND value -->
+				<control type="label">
+					<left>40</left>
+					<top>116</top>
+					<width>370</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[Window(weather).Property(Current.Wind)]</label>
+				</control>
+
+				<!-- HUMIDITY label -->
+				<control type="label">
+					<left>40</left>
+					<top>162</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[406]</label>
+				</control>
+				<!-- HUMIDITY value -->
+				<control type="label">
+					<left>40</left>
+					<top>196</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.Humidity)]</label>
+				</control>
+
+				<!-- UV INDEX label -->
+				<control type="label">
+					<left>230</left>
+					<top>162</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[403]</label>
+				</control>
+				<!-- UV INDEX value -->
+				<control type="label">
+					<left>230</left>
+					<top>196</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.UVIndex)]</label>
+				</control>
+
+				<!-- DEW POINT label -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.DewPoint))</visible>
+					<left>40</left>
+					<top>242</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[405]</label>
+				</control>
+				<!-- DEW POINT value -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.DewPoint))</visible>
+					<left>40</left>
+					<top>276</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.DewPoint)]$INFO[System.TemperatureUnits]</label>
+				</control>
+
+				<!-- VISIBILITY label -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Visibility)) + !String.StartsWith(Window(weather).Property(Current.Visibility),0 )</visible>
+					<left>40</left>
+					<top>322</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[31556]</label>
+				</control>
+				<!-- VISIBILITY value -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Visibility)) + !String.StartsWith(Window(weather).Property(Current.Visibility),0 )</visible>
+					<left>40</left>
+					<top>356</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.Visibility)]</label>
+				</control>
+
+				<!-- PRESSURE label -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Pressure))</visible>
+					<left>230</left>
+					<top>242</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[1376]</label>
+				</control>
+				<!-- PRESSURE value -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Pressure))</visible>
+					<left>230</left>
+					<top>276</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.Pressure)]</label>
+				</control>
+
+				<!-- MOON icon -->
+				<control type="image">
+					<visible>!String.IsEmpty(Window(weather).Property(Today.MoonPhase)) | !String.IsEmpty(Window(Home).Property(MadnoxMoon.Phase))</visible>
+					<!-- art is 256px with the disc at 59% (rows 50-199): 164px shows a ~96px moon from y 74 -->
+					<left>439</left>
+					<top>42</top>
+					<width>164</width>
+					<height>164</height>
+					<aspectratio>keep</aspectratio>
+					<texture fallback="resource://resource.images.skin.madnox/weather/moon/default.png">$VAR[MadnoxMoonPhaseIconVar]</texture>
+				</control>
+				<!-- MOON phase name -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Today.MoonPhase)) | !String.IsEmpty(Window(Home).Property(MadnoxMoon.Phase))</visible>
+					<left>432</left>
+					<top>172</top>
+					<width>178</width>
+					<height>30</height>
+					<align>center</align>
+					<font>Font22_Reg</font>
+					<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+					<scroll>true</scroll>
+					<label>$VAR[MadnoxMoonNameVar]</label>
+				</control>
+				<!-- MOON illumination + next full/new moon (moon_phase.py) -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(Home).Property(MadnoxMoon.Detail))</visible>
+					<left>422</left>
+					<top>200</top>
+					<width>210</width>
+					<height>26</height>
+					<align>center</align>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[Window(Home).Property(MadnoxMoon.Detail)]</label>
+				</control>
+
+				<!-- SUNRISE label -->
+				<control type="label">
+					<left>432</left>
+					<top>242</top>
+					<width>178</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[33027]</label>
+				</control>
+				<!-- SUNRISE value -->
+				<control type="label">
+					<left>432</left>
+					<top>276</top>
+					<width>178</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Today.Sunrise)]</label>
+				</control>
+
+				<!-- SUNSET label -->
+				<control type="label">
+					<left>432</left>
+					<top>322</top>
+					<width>178</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[33028]</label>
+				</control>
+				<!-- SUNSET value -->
+				<control type="label">
+					<left>432</left>
+					<top>356</top>
+					<width>178</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Today.Sunset)]</label>
+				</control>
+			</control>
+			<!-- END WIDGET 2 NO-ALERT -->
+
+			<!-- ALERT version: visible when overview focused + alert present -->
+			<control type="group">
+				<visible>Container(8000).HasFocus(1) + !String.IsEmpty(Window(weather).Property(Current.Alert))</visible>
+				<left>1120</left>
+				<top>208</top>
+				<width>650</width>
+				<height>370</height>
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+				<!-- Panel glass -->
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>650</width>
+					<height>370</height>
+					<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+				</control>
+
+				<!-- TODAY heading -->
+				<control type="label">
+					<left>40</left>
+					<top>22</top>
+					<width>220</width>
+					<height>40</height>
+					<font>Font28_Bold_Caps</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$LOCALIZE[33006]</label>
+				</control>
+
+				<!-- Hi / Lo -->
+				<control type="label">
+					<left>270</left>
+					<top>22</top>
+					<width>340</width>
+					<height>40</height>
+					<align>right</align>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<label>[COLOR $VAR[PanelTextColorVar]]Hi:[/COLOR] $INFO[Window(weather).Property(Daily.1.HighTemperature)]  [COLOR $VAR[PanelTextColorVar]]Lo:[/COLOR] $INFO[Window(weather).Property(Daily.1.LowTemperature)]</label>
+				</control>
+
+				<!-- Accent divider -->
+				<control type="image">
+					<left>40</left>
+					<top>66</top>
+					<width>570</width>
+					<height>2</height>
+					<texture colordiffuse="$VAR[PanelHighlightColorVar]">colors/white.png</texture>
+				</control>
+
+				
+
+				<!-- Vertical rule data | astro -->
+				<control type="image">
+					<left>420</left>
+					<top>82</top>
+					<width>2</width>
+					<height>272</height>
+					<texture colordiffuse="22FFFFFF">colors/white.png</texture>
+				</control>
+
+				<!-- WIND label -->
+				<control type="label">
+					<left>40</left>
+					<top>82</top>
+					<width>370</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[404]</label>
+				</control>
+				<!-- WIND value -->
+				<control type="label">
+					<left>40</left>
+					<top>116</top>
+					<width>370</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[Window(weather).Property(Current.Wind)]</label>
+				</control>
+
+				<!-- HUMIDITY label -->
+				<control type="label">
+					<left>40</left>
+					<top>162</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[406]</label>
+				</control>
+				<!-- HUMIDITY value -->
+				<control type="label">
+					<left>40</left>
+					<top>196</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.Humidity)]</label>
+				</control>
+
+				<!-- UV INDEX label -->
+				<control type="label">
+					<left>230</left>
+					<top>162</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[403]</label>
+				</control>
+				<!-- UV INDEX value -->
+				<control type="label">
+					<left>230</left>
+					<top>196</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.UVIndex)]</label>
+				</control>
+
+				<!-- DEW POINT label -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.DewPoint))</visible>
+					<left>40</left>
+					<top>242</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[405]</label>
+				</control>
+				<!-- DEW POINT value -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.DewPoint))</visible>
+					<left>40</left>
+					<top>276</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.DewPoint)]$INFO[System.TemperatureUnits]</label>
+				</control>
+
+				<!-- VISIBILITY label -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Visibility)) + !String.StartsWith(Window(weather).Property(Current.Visibility),0 )</visible>
+					<left>40</left>
+					<top>322</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[31556]</label>
+				</control>
+				<!-- VISIBILITY value -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Visibility)) + !String.StartsWith(Window(weather).Property(Current.Visibility),0 )</visible>
+					<left>40</left>
+					<top>356</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.Visibility)]</label>
+				</control>
+
+				<!-- PRESSURE label -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Pressure))</visible>
+					<left>230</left>
+					<top>242</top>
+					<width>175</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[1376]</label>
+				</control>
+				<!-- PRESSURE value -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Current.Pressure))</visible>
+					<left>230</left>
+					<top>276</top>
+					<width>175</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Current.Pressure)]</label>
+				</control>
+
+				<!-- MOON icon -->
+				<control type="image">
+					<visible>!String.IsEmpty(Window(weather).Property(Today.MoonPhase)) | !String.IsEmpty(Window(Home).Property(MadnoxMoon.Phase))</visible>
+					<left>467</left>
+					<top>78</top>
+					<width>68</width>
+					<height>68</height>
+					<aspectratio>keep</aspectratio>
+					<texture fallback="resource://resource.images.skin.madnox/weather/moon/default.png">$VAR[MadnoxMoonPhaseIconVar]</texture>
+				</control>
+				<!-- MOON phase name -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(weather).Property(Today.MoonPhase)) | !String.IsEmpty(Window(Home).Property(MadnoxMoon.Phase))</visible>
+					<left>432</left>
+					<top>148</top>
+					<width>178</width>
+					<height>30</height>
+					<align>center</align>
+					<font>Font22_Reg</font>
+					<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+					<scroll>true</scroll>
+					<label>$VAR[MadnoxMoonNameVar]</label>
+				</control>
+				<!-- MOON illumination + next full/new moon (moon_phase.py) -->
+				<control type="label">
+					<visible>!String.IsEmpty(Window(Home).Property(MadnoxMoon.Detail))</visible>
+					<left>422</left>
+					<top>176</top>
+					<width>210</width>
+					<height>26</height>
+					<align>center</align>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[Window(Home).Property(MadnoxMoon.Detail)]</label>
+				</control>
+
+				<!-- SUNRISE label -->
+				<control type="label">
+					<left>432</left>
+					<top>216</top>
+					<width>178</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[33027]</label>
+				</control>
+				<!-- SUNRISE value -->
+				<control type="label">
+					<left>432</left>
+					<top>250</top>
+					<width>178</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Today.Sunrise)]</label>
+				</control>
+
+				<!-- SUNSET label -->
+				<control type="label">
+					<left>432</left>
+					<top>288</top>
+					<width>178</width>
+					<height>30</height>
+					<font>Font22_Reg</font>
+					<textcolor>grey</textcolor>
+					<label>$LOCALIZE[33028]</label>
+				</control>
+				<!-- SUNSET value -->
+				<control type="label">
+					<left>432</left>
+					<top>320</top>
+					<width>178</width>
+					<height>34</height>
+					<font>Font28_Reg</font>
+					<textcolor>$VAR[PanelTextColorVar]</textcolor>
+					<label>$INFO[Window(weather).Property(Today.Sunset)]</label>
+				</control>
+			</control>
+			<!-- END WIDGET 2 ALERT -->
+
+			<!-- FOCUS 2: SUPERCHARGED DAILY VIEW -->
+			<control type="panel" id="8002">
+				<visible>Container(8000).HasFocus(2)</visible>
+				<left>450</left>
+				<top>140</top>
+				<width>1350</width>
+				<height>780</height>
+				<onleft>8000</onleft>
+				<!-- Chronological Flow: Step forward to next column on Down -->
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,4)">SetFocus(8002,4)</ondown>
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,8)">SetFocus(8002,8)</ondown>
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,12)">SetFocus(8002,12)</ondown>
+
+				<!-- Loop Down from the end of the list back to Thursday (Index 0) -->
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,7) + Integer.IsEqual(Container(8002).NumItems,7)">SetFocus(8002,0)</ondown>
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,10) + Integer.IsEqual(Container(8002).NumItems,10)">SetFocus(8002,0)</ondown>
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,14) + Integer.IsEqual(Container(8002).NumItems,14)">SetFocus(8002,0)</ondown>
+				<ondown condition="Integer.IsEqual(Container(8002).CurrentItem,16)">SetFocus(8002,0)</ondown>
+
+				<!-- Chronological Flow: Step backward to previous column on Up -->
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,5)">SetFocus(8002,3)</onup>
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,9)">SetFocus(8002,7)</onup>
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,13)">SetFocus(8002,11)</onup>
+
+				<!-- Loop Up from Thursday (CurrentItem 1) back to the end of the list -->
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,1) + Integer.IsEqual(Container(8002).NumItems,7)">SetFocus(8002,6)</onup>
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,1) + Integer.IsEqual(Container(8002).NumItems,10)">SetFocus(8002,9)</onup>
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,1) + Integer.IsEqual(Container(8002).NumItems,14)">SetFocus(8002,13)</onup>
+				<onup condition="Integer.IsEqual(Container(8002).CurrentItem,1) + Integer.IsEqual(Container(8002).NumItems,16)">SetFocus(8002,15)</onup>
+
+				<!-- Changed to horizontal so days flow chronologically (Day 1 Left, Day 2 Right, etc.) -->
+				<orientation>horizontal</orientation>
+
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="slide" start="100,0" end="0,0" time="400" tween="cubic" easing="out" condition="$EXP[MotionFull]">Visible</animation>
+				<animation type="Visible" condition="$EXP[MotionReduced]"><effect type="fade" start="0" end="100" time="150" /></animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+				<!-- 2-Column Layout: Width 675 (Half of 1350) x Height 195 (4 Rows fits exactly into 780 height) -->
+				<itemlayout width="675" height="195">
+					<!-- Card Background -->
+					<control type="image">
+						<left>5</left>
+						<top>5</top>
+						<width>665</width>
+						<height>185</height>
+						<texture colordiffuse="BB000000" border="16">weather/card.png</texture>
+					</control>
+					<control type="image">
+						<left>5</left>
+						<top>5</top>
+						<width>665</width>
+						<height>185</height>
+						<texture colordiffuse="30FFFFFF" border="16">weather/card-rim.png</texture>
+					</control>
+					<!-- Enlarged Icon -->
+					<control type="multiimage">
+						<left>25</left>
+						<top>32</top>
+						<width>130</width>
+						<height>130</height>
+						<include>WeatherIconAnimation</include>
+						<imagepath>$INFO[ListItem.Icon]</imagepath>
+					</control>
+					<!-- Day name -->
+					<control type="label">
+						<left>175</left>
+						<top>20</top>
+						<width>470</width>
+						<height>34</height>
+						<aligny>top</aligny>
+						<font>Font28_Bold_Caps</font>
+						<textcolor>$VAR[PanelTextColorVar]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<!-- Condition + Hi/Lo -->
+					<control type="label">
+						<left>175</left>
+						<top>70</top>
+						<width>230</width>
+						<height>100</height>
+						<aligny>top</aligny>
+						<font>Font25_Reg</font>
+						<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+						<wrapmultiline>true</wrapmultiline>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+					<!-- Wind/Precip/Humidity (right aligned inside the card) -->
+					<control type="label">
+						<right>25</right>
+						<top>70</top>
+						<width>230</width>
+						<height>100</height>
+						<align>right</align>
+						<aligny>top</aligny>
+						<font>Font22_Reg</font>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<wrapmultiline>true</wrapmultiline>
+						<label>$INFO[ListItem.Property(label3)]</label>
+					</control>
+				</itemlayout>
+
+				<focusedlayout width="675" height="195">
+					<control type="group">
+						<animation effect="zoom" start="100" end="105" center="auto" time="200" reversible="true" condition="$EXP[MotionFull]">Focus</animation>
+						<!-- Dark glass base -->
+						<control type="image">
+							<left>5</left>
+							<top>5</top>
+							<width>665</width>
+							<height>185</height>
+							<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+						</control>
+						<!-- Accent border rim -->
+						<control type="image">
+							<left>5</left>
+							<top>5</top>
+							<width>665</width>
+							<height>185</height>
+							<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card-rim.png</texture>
+						</control>
+						<!-- Enlarged Icon -->
+						<control type="multiimage">
+							<left>25</left>
+							<top>32</top>
+							<width>130</width>
+							<height>130</height>
+							<include>WeatherIconAnimation</include>
+							<imagepath>$INFO[ListItem.Icon]</imagepath>
+						</control>
+						<!-- Day name -->
+						<control type="label">
+							<left>175</left>
+							<top>20</top>
+							<width>470</width>
+							<height>34</height>
+							<aligny>top</aligny>
+							<font>Font28_Bold_Caps</font>
+							<textcolor>$VAR[PanelTextColorVar]</textcolor>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<!-- Condition + Hi/Lo -->
+						<control type="label">
+							<left>175</left>
+							<top>70</top>
+							<width>230</width>
+							<height>100</height>
+							<aligny>top</aligny>
+							<font>Font25_Reg</font>
+							<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+							<wrapmultiline>true</wrapmultiline>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+						<!-- Wind/Precip/Humidity -->
+						<control type="label">
+							<right>25</right>
+							<top>70</top>
+							<width>230</width>
+							<height>100</height>
+							<align>right</align>
+							<aligny>top</aligny>
+							<font>Font22_Reg</font>
+							<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+							<wrapmultiline>true</wrapmultiline>
+							<label>$INFO[ListItem.Property(label3)]</label>
+						</control>
+					</control>
+				</focusedlayout>
+				<content>
+					<include content="WeatherDailyItem">
+						<param name="item">1</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">2</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">3</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">4</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">5</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">6</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">7</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">8</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">9</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">10</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">11</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">12</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">13</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">14</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">15</param>
+					</include>
+					<include content="WeatherDailyItem">
+						<param name="item">16</param>
+					</include>
+				</content>
+			</control>
+
+			<!-- FOCUS 3: 36-Hour View -->
+			<control type="panel" id="8003">
+				<visible>Container(8000).HasFocus(3)</visible>
+				<include content="WeatherHorizontalList">
+					<param name="width">442</param>
+				</include>
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="slide" start="100,0" end="0,0" time="400" tween="cubic" easing="out" condition="$EXP[MotionFull]">Visible</animation>
+				<animation type="Visible" condition="$EXP[MotionReduced]"><effect type="fade" start="0" end="100" time="150" /></animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+				<content>
+					<include content="Weather36HourItem">
+						<param name="item">1</param>
+					</include>
+					<include content="Weather36HourItem">
+						<param name="item">2</param>
+					</include>
+					<include content="Weather36HourItem">
+						<param name="item">3</param>
+					</include>
+				</content>
+			</control>
+
+			<!-- FOCUS 4: Weekend View -->
+			<control type="panel" id="8004">
+				<visible>Container(8000).HasFocus(4)</visible>
+				<include content="WeatherHorizontalList">
+					<param name="width">663</param>
+				</include>
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="slide" start="100,0" end="0,0" time="400" tween="cubic" easing="out" condition="$EXP[MotionFull]">Visible</animation>
+				<animation type="Visible" condition="$EXP[MotionReduced]"><effect type="fade" start="0" end="100" time="150" /></animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+				<content>
+					<include content="WeatherWeekendItem">
+						<param name="item">1</param>
+					</include>
+					<include content="WeatherWeekendItem">
+						<param name="item">2</param>
+					</include>
+				</content>
+			</control>
+
+			<!-- FOCUS 5: HOURLY — 7x2 double-row layout
+			     Two stacked panels, each showing 7 hours across 1344px (192px per card).
+			     Cards start at top=0 to fix Kodi render cache icon culling after item 7.
+			     Row 1 (8005): items 1-7  top=140 height=360  focusable + navigable
+			     Row 2 (8006): items 8-14 top=508 height=360  display only, same visibility -->
+
+			<control type="panel" id="8005">
+				<visible>Container(8000).HasFocus(5)</visible>
+				<left>450</left>
+				<top>140</top>
+				<width>1344</width>
+				<height>360</height>
+				<onleft>8000</onleft>
+				<onup>8000</onup>
+				<ondown>8006</ondown>
+				<onright condition="Integer.IsEqual(Container(8005).CurrentItem,7)">SetFocus(8006,0)</onright>
+				<orientation>horizontal</orientation>
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="slide" start="100,0" end="0,0" time="400" tween="cubic" easing="out" condition="$EXP[MotionFull]">Visible</animation>
+				<animation type="Visible" condition="$EXP[MotionReduced]"><effect type="fade" start="0" end="100" time="150" /></animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+				<itemlayout width="192" height="360">
+					<!-- Card flush to top=0: fixes Kodi render cache icon culling bug -->
+					<control type="image">
+						<left>4</left>
+						<top>4</top>
+						<width>184</width>
+						<height>352</height>
+						<texture colordiffuse="BB000000" border="16">weather/card.png</texture>
+					</control>
+					<control type="image">
+						<left>4</left>
+						<top>4</top>
+						<width>184</width>
+						<height>352</height>
+						<texture colordiffuse="30FFFFFF" border="16">weather/card-rim.png</texture>
+					</control>
+					<!-- Time label -->
+					<control type="label">
+						<top>14</top>
+						<width>192</width>
+						<height>34</height>
+						<align>center</align>
+						<aligny>top</aligny>
+						<font>Font28_Bold</font>
+						<textcolor>$VAR[PanelTextColorVar]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<!-- Icon: direct texture, top=54, well within render bounds -->
+					<control type="multiimage">
+						<left>56</left>
+						<top>54</top>
+						<width>80</width>
+						<height>80</height>
+						<include>WeatherIconAnimation</include>
+						<imagepath>$INFO[ListItem.Icon]</imagepath>
+					</control>
+					<!-- Condition + Temp -->
+					<control type="label">
+						<top>140</top>
+						<width>184</width>
+						<left>4</left>
+						<height>90</height>
+						<align>center</align>
+						<aligny>top</aligny>
+						<font>Font25_Reg</font>
+						<wrapmultiline>true</wrapmultiline>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+					<!-- Wind + Precip -->
+					<control type="label">
+						<top>236</top>
+						<width>184</width>
+						<left>4</left>
+						<height>110</height>
+						<align>center</align>
+						<aligny>top</aligny>
+						<font>Font22_Reg</font>
+						<wrapmultiline>true</wrapmultiline>
+						<textcolor>grey</textcolor>
+						<label>$INFO[ListItem.Property(label3)]</label>
+					</control>
+				</itemlayout>
+
+				<focusedlayout width="192" height="360">
+					<control type="group">
+						<animation effect="zoom" start="100" end="108" center="auto" time="200" reversible="true" condition="$EXP[MotionFull]">Focus</animation>
+						<control type="image">
+							<left>4</left>
+							<top>4</top>
+							<width>184</width>
+							<height>352</height>
+							<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+						</control>
+						<control type="image">
+							<left>4</left>
+							<top>4</top>
+							<width>184</width>
+							<height>352</height>
+							<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card-rim.png</texture>
+						</control>
+						<control type="label">
+							<top>14</top>
+							<width>192</width>
+							<height>34</height>
+							<align>center</align>
+							<aligny>top</aligny>
+							<font>Font28_Bold</font>
+							<textcolor>$VAR[PanelTextColorVar]</textcolor>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="multiimage">
+							<left>56</left>
+							<top>54</top>
+							<width>80</width>
+							<height>80</height>
+							<include>WeatherIconAnimation</include>
+							<imagepath>$INFO[ListItem.Icon]</imagepath>
+						</control>
+						<control type="label">
+							<top>140</top>
+							<width>184</width>
+							<left>4</left>
+							<height>90</height>
+							<align>center</align>
+							<aligny>top</aligny>
+							<font>Font25_Reg</font>
+							<wrapmultiline>true</wrapmultiline>
+							<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+						<control type="label">
+							<top>236</top>
+							<width>184</width>
+							<left>4</left>
+							<height>110</height>
+							<align>center</align>
+							<aligny>top</aligny>
+							<font>Font22_Reg</font>
+							<wrapmultiline>true</wrapmultiline>
+							<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+							<label>$INFO[ListItem.Property(label3)]</label>
+						</control>
+					</control>
+				</focusedlayout>
+
+				<content>
+					<include content="WeatherHourlyItem">
+						<param name="item">1</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">2</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">3</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">4</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">5</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">6</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">7</param>
+					</include>
+				</content>
+			</control>
+
+			<!-- Row 2: items 8-14, display-only panel (no focus navigation needed) -->
+			<control type="panel" id="8006">
+				<visible>Container(8000).HasFocus(5)</visible>
+				<left>450</left>
+				<top>508</top>
+				<width>1344</width>
+				<height>360</height>
+				<!-- <onleft>8000</onleft> -->
+				<onleft condition="Integer.IsEqual(Container(8006).CurrentItem,1)">SetFocus(8005,7)</onleft>
+				<onright condition="Integer.IsEqual(Container(8006).CurrentItem,7)">SetFocus(8005,0)</onright>
+				<onup>8005</onup>
+				<ondown>8000</ondown>
+				<orientation>horizontal</orientation>
+				<animation effect="fade" start="0" end="100" time="400" condition="$EXP[MotionNotStill]">Visible</animation>
+				<animation effect="slide" start="100,0" end="0,0" time="400" tween="cubic" easing="out" condition="$EXP[MotionFull]">Visible</animation>
+				<animation type="Visible" condition="$EXP[MotionReduced]"><effect type="fade" start="0" end="100" time="150" /></animation>
+				<animation effect="fade" start="100" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+
+				<itemlayout width="192" height="360">
+					<!-- Card flush to top=0: fixes Kodi render cache icon culling bug -->
+					<control type="image">
+						<left>4</left>
+						<top>4</top>
+						<width>184</width>
+						<height>352</height>
+						<texture colordiffuse="BB000000" border="16">weather/card.png</texture>
+					</control>
+					<control type="image">
+						<left>4</left>
+						<top>4</top>
+						<width>184</width>
+						<height>352</height>
+						<texture colordiffuse="30FFFFFF" border="16">weather/card-rim.png</texture>
+					</control>
+					<!-- Time label -->
+					<control type="label">
+						<top>14</top>
+						<width>192</width>
+						<height>34</height>
+						<align>center</align>
+						<aligny>top</aligny>
+						<font>Font28_Bold</font>
+						<textcolor>$VAR[PanelTextColorVar]</textcolor>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<!-- Icon: direct texture, top=54, well within render bounds -->
+					<control type="multiimage">
+						<left>56</left>
+						<top>54</top>
+						<width>80</width>
+						<height>80</height>
+						<include>WeatherIconAnimation</include>
+						<imagepath>$INFO[ListItem.Icon]</imagepath>
+					</control>
+					<!-- Condition + Temp -->
+					<control type="label">
+						<top>140</top>
+						<width>184</width>
+						<left>4</left>
+						<height>90</height>
+						<align>center</align>
+						<aligny>top</aligny>
+						<font>Font25_Reg</font>
+						<wrapmultiline>true</wrapmultiline>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<label>$INFO[ListItem.Label2]</label>
+					</control>
+					<!-- Wind + Precip -->
+					<control type="label">
+						<top>236</top>
+						<width>184</width>
+						<left>4</left>
+						<height>110</height>
+						<align>center</align>
+						<aligny>top</aligny>
+						<font>Font22_Reg</font>
+						<wrapmultiline>true</wrapmultiline>
+						<textcolor>grey</textcolor>
+						<label>$INFO[ListItem.Property(label3)]</label>
+					</control>
+				</itemlayout>
+
+				<focusedlayout width="192" height="360">
+					<control type="group">
+						<animation effect="zoom" start="100" end="108" center="auto" time="200" reversible="true" condition="$EXP[MotionFull]">Focus</animation>
+						<control type="image">
+							<left>4</left>
+							<top>4</top>
+							<width>184</width>
+							<height>352</height>
+							<texture colordiffuse="D0000000" border="16">weather/card.png</texture>
+						</control>
+						<control type="image">
+							<left>4</left>
+							<top>4</top>
+							<width>184</width>
+							<height>352</height>
+							<texture colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card-rim.png</texture>
+						</control>
+						<control type="label">
+							<top>14</top>
+							<width>192</width>
+							<height>34</height>
+							<align>center</align>
+							<aligny>top</aligny>
+							<font>Font28_Bold</font>
+							<textcolor>$VAR[PanelTextColorVar]</textcolor>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="multiimage">
+							<left>56</left>
+							<top>54</top>
+							<width>80</width>
+							<height>80</height>
+							<include>WeatherIconAnimation</include>
+							<imagepath>$INFO[ListItem.Icon]</imagepath>
+						</control>
+						<control type="label">
+							<top>140</top>
+							<width>184</width>
+							<left>4</left>
+							<height>90</height>
+							<align>center</align>
+							<aligny>top</aligny>
+							<font>Font25_Reg</font>
+							<wrapmultiline>true</wrapmultiline>
+							<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+							<label>$INFO[ListItem.Label2]</label>
+						</control>
+						<control type="label">
+							<top>236</top>
+							<width>184</width>
+							<left>4</left>
+							<height>110</height>
+							<align>center</align>
+							<aligny>top</aligny>
+							<font>Font22_Reg</font>
+							<wrapmultiline>true</wrapmultiline>
+							<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+							<label>$INFO[ListItem.Property(label3)]</label>
+						</control>
+					</control>
+				</focusedlayout>
+
+				<content>
+					<include content="WeatherHourlyItem">
+						<param name="item">8</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">9</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">10</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">11</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">12</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">13</param>
+					</include>
+					<include content="WeatherHourlyItem">
+						<param name="item">14</param>
+					</include>
+				</content>
+			</control>
+
+			<!-- FOCUS 6: Radar / Maps -->
+			<control type="group">
+				<visible>Container(8000).HasFocus(6)</visible>
+				<include>AnimationVisibleFade</include>
+				<left>475</left>
+				<top>150</top>
+				<width>1295</width>
+				<height>780</height>
+				<control type="image">
+					<aspectratio>scale</aspectratio>
+					<texture>special://profile/addon_data/weather.ozweather/radarbackgrounds/$INFO[Window(weather).Property(Radar)]/background.png</texture>
+				</control>
+				<control type="image">
+					<aspectratio>scale</aspectratio>
+					<texture>special://profile/addon_data/weather.ozweather/radarbackgrounds/$INFO[Window(weather).Property(Radar)]/topography.png</texture>
+				</control>
+				<control type="image">
+					<aspectratio>scale</aspectratio>
+					<texture>special://profile/addon_data/weather.ozweather/radarbackgrounds/$INFO[Window(weather).Property(Radar)]/catchments.png</texture>
+				</control>
+				<control type="image">
+					<aspectratio>scale</aspectratio>
+					<texture>special://profile/addon_data/weather.ozweather/radarbackgrounds/$INFO[Window(weather).Property(Radar)]/range.png</texture>
+				</control>
+				<control type="image">
+					<aspectratio>scale</aspectratio>
+					<texture>special://profile/addon_data/weather.ozweather/radarbackgrounds/$INFO[Window(weather).Property(Radar)]/locations.png</texture>
+				</control>
+				<control type="multiimage">
+					<aspectratio>scale</aspectratio>
+					<imagepath>special://profile/addon_data/weather.ozweather/currentloop/$INFO[Window(weather).Property(Radar)]/</imagepath>
+					<timeperimage>10000</timeperimage>
+					<pauseatend>1000</pauseatend>
+					<randomize>false</randomize>
+				</control>
+				<control type="image">
+					<right>20</right>
+					<bottom>20</bottom>
+					<width>430</width>
+					<height>500</height>
+					<aspectratio align="right" aligny="bottom">keep</aspectratio>
+					<texture>special://profile/addon_data/weather.ozweather/radarbackgrounds/$INFO[Window(weather).Property(Radar)]/legend.png</texture>
+				</control>
+			</control>
+
+			<include content="WeatherMapItem">
+				<param name="item">1</param>
+				<param name="visible">Container(8000).HasFocus(7)</param>
+			</include>
+			<include content="WeatherMapItem">
+				<param name="item">2</param>
+				<param name="visible">Container(8000).HasFocus(8)</param>
+			</include>
+			<include content="WeatherMapItem">
+				<param name="item">3</param>
+				<param name="visible">Container(8000).HasFocus(9)</param>
+			</include>
+			<include content="WeatherMapItem">
+				<param name="item">4</param>
+				<param name="visible">Container(8000).HasFocus(10)</param>
+			</include>
+			<include content="WeatherMapItem">
+				<param name="item">5</param>
+				<param name="visible">Container(8000).HasFocus(11)</param>
+			</include>
+
+			<!-- Map layer tabs (Modern maps). Focus = wide map, menu fades. -->
+			<control type="grouplist" id="8010">
+				<visible>!Skin.HasSetting(WeatherMapsClassic) + [Container(8000).HasFocus(7) | Container(8000).HasFocus(8) | Container(8000).HasFocus(9) | Container(8000).HasFocus(10) | Container(8000).HasFocus(11)]</visible>
+				<include>AnimationVisibleFade</include>
+				<left>475</left>
+				<top>170</top>
+				<width>1295</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<align>center</align>
+				<itemgap>10</itemgap>
+				<onleft>8000</onleft>
+				<onup>8000</onup>
+				<ondown>8000</ondown>
+				<control type="button" id="8011">
+					<visible>!String.IsEmpty(Window(weather).Property(Map.1.Area))</visible>
+					<width>200</width>
+					<height>56</height>
+					<font>Font25_Reg</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<focusedcolor>$VAR[PanelFocusTextColorVar]</focusedcolor>
+					<texturefocus colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card.png</texturefocus>
+					<texturenofocus colordiffuse="D80E1014" border="16">weather/card.png</texturenofocus>
+					<label fallback="1448">$INFO[Window(weather).Property(Map.1.Heading)]</label>
+					<onfocus condition="Container(8000).HasFocus(8)">Control.Move(8000,-1)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(9)">Control.Move(8000,-2)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(10)">Control.Move(8000,-3)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(11)">Control.Move(8000,-4)</onfocus>
+				</control>
+				<control type="button" id="8012">
+					<visible>!String.IsEmpty(Window(weather).Property(Map.2.Area))</visible>
+					<width>200</width>
+					<height>56</height>
+					<font>Font25_Reg</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<focusedcolor>$VAR[PanelFocusTextColorVar]</focusedcolor>
+					<texturefocus colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card.png</texturefocus>
+					<texturenofocus colordiffuse="D80E1014" border="16">weather/card.png</texturenofocus>
+					<label fallback="387">$INFO[Window(weather).Property(Map.2.Heading)]</label>
+					<onfocus condition="Container(8000).HasFocus(7)">Control.Move(8000,1)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(9)">Control.Move(8000,-1)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(10)">Control.Move(8000,-2)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(11)">Control.Move(8000,-3)</onfocus>
+				</control>
+				<control type="button" id="8013">
+					<visible>!String.IsEmpty(Window(weather).Property(Map.3.Area))</visible>
+					<width>200</width>
+					<height>56</height>
+					<font>Font25_Reg</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<focusedcolor>$VAR[PanelFocusTextColorVar]</focusedcolor>
+					<texturefocus colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card.png</texturefocus>
+					<texturenofocus colordiffuse="D80E1014" border="16">weather/card.png</texturenofocus>
+					<label fallback="1375">$INFO[Window(weather).Property(Map.3.Heading)]</label>
+					<onfocus condition="Container(8000).HasFocus(7)">Control.Move(8000,2)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(8)">Control.Move(8000,1)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(10)">Control.Move(8000,-1)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(11)">Control.Move(8000,-2)</onfocus>
+				</control>
+				<control type="button" id="8014">
+					<visible>!String.IsEmpty(Window(weather).Property(Map.4.Area))</visible>
+					<width>200</width>
+					<height>56</height>
+					<font>Font25_Reg</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<focusedcolor>$VAR[PanelFocusTextColorVar]</focusedcolor>
+					<texturefocus colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card.png</texturefocus>
+					<texturenofocus colordiffuse="D80E1014" border="16">weather/card.png</texturenofocus>
+					<label fallback="404">$INFO[Window(weather).Property(Map.4.Heading)]</label>
+					<onfocus condition="Container(8000).HasFocus(7)">Control.Move(8000,3)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(8)">Control.Move(8000,2)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(9)">Control.Move(8000,1)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(11)">Control.Move(8000,-1)</onfocus>
+				</control>
+				<control type="button" id="8015">
+					<visible>!String.IsEmpty(Window(weather).Property(Map.5.Area))</visible>
+					<width>200</width>
+					<height>56</height>
+					<font>Font25_Reg</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+					<focusedcolor>$VAR[PanelFocusTextColorVar]</focusedcolor>
+					<texturefocus colordiffuse="$VAR[PanelHighlightColorVar]" border="16">weather/card.png</texturefocus>
+					<texturenofocus colordiffuse="D80E1014" border="16">weather/card.png</texturenofocus>
+					<label fallback="1376">$INFO[Window(weather).Property(Map.5.Heading)]</label>
+					<onfocus condition="Container(8000).HasFocus(7)">Control.Move(8000,4)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(8)">Control.Move(8000,3)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(9)">Control.Move(8000,2)</onfocus>
+					<onfocus condition="Container(8000).HasFocus(10)">Control.Move(8000,1)</onfocus>
+				</control>
+			</control>
+		</control>
+
+		<!-- Topbar -->
+		<include content="TopBar">
+			<param name="visible">!Skin.HasSetting(WeatherHideTopBar)</param>
+			<param name="icon">weather.png</param>
+			<param name="label">$LOCALIZE[12600]$INFO[Window(weather).Property(Location), / ]</param>
+		</include>
+
+		<!-- Media Menu -->
+		<include content="MediaMenu">
+			<param name="contentvisible">true</param>
+			<param name="commontopvisible">false</param>
+			<param name="content">MediaMenuWeather</param>
+			<param name="navigationid">8000</param>
+		</include>
+	</controls>
+</window>
