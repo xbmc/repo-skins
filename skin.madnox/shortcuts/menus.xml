@@ -1,0 +1,913 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+	menus.xml - REQUIRED v3 file. Until this exists, the addon treats the skin as
+	un-migrated and both type=manage and type=buildxml abort.
+
+	SOURCES:
+	  - Main menu items ............ mainmenu_DATA.xml
+	  - Submenu items .............. {name}_DATA.xml (movies, tvshows, music, ...)
+	  - shortcuts (search) menu .... shortcuts_DATA.xml
+	  - overrides / icons / search / globaloverride / visibleoverride ... overrides.xml
+
+	MAPPING NOTES:
+	  - v2 <shortcut><defaultID>X</defaultID> ....... -> v3 <item name="X">
+	  - v2 <label> / <action> / <visible> ........... -> kept verbatim
+	  - empty <label2/> <icon/> <thumb/> placeholders -> omitted (no data)
+	  - v2 mainmenu item "X" had submenu file X_DATA.xml -> <item submenu="X"> + <submenu name="X">
+	  - v2 <visibleoverride group=.. condition=C>ACT</visibleoverride>
+	        the comment in overrides.xml ("...when library has no content") indicates C gates the
+	        NORMAL action and ACT is the empty-library fallback, so this becomes the documented v3
+	        complementary-conditional-action pattern:
+	            <action condition="C">{normal action}</action>
+	            <action condition="!C">{ACT}</action>
+	        Original v2 lines preserved as comments beside each affected item.
+
+	FLAGS / WATCH-POINTS:
+	  1. container="9000" on mainmenu is the v3 documented convention - VERIFY it matches the
+	     main-menu list control id in your Home.xml. The shortcuts menu container is unknown
+	     (no Home.xml provided) so it is omitted; add container="NNNN" if that menu uses one.
+	  2. SUBMENU-level visibleoverrides (groups movies/tvshows/music/musicvideos) are preserved
+	     as comments inside each submenu, NOT yet wired per-item, pending your confirmation of
+	     intended per-item behavior (see summary).
+	  3. <dialogs> (20 widget-slot subdialogs) - DONE. Buttons 501-520 each spawn a child dialog
+	     with the correct property_suffix (.1-.20) and setfocus on the widget picker button.
+	  4. Per-item background defaults (v2 backgrounddefault labelID=...) - DONE: every mainmenu item
+	     carries background="<name>" pointing at backgrounds.xml (verified 2026-10-05).
+	  5. <doNotShareMenu/> (v2) has no documented v3 equivalent; v3 stores per-skin userdata.json
+	     natively, so menu sharing is not a concern. Recorded here, no action needed.
+	  6. <groupings> - DONE 2026-10-05: full 1:1 port of the v2 addon's built-in default tree
+	     (Common / Video Library / Music Library / Live TV / Radio / Pictures / Add-On /
+	     Favourite / Settings / Kodi Command). The earlier 2-group starter labelled "common"
+	     with skin string 31390 ("Job") - that was the long-standing picker bug.
+-->
+<menus>
+	<!-- ============================================================ -->
+	<!-- MAIN MENU  (source: mainmenu_DATA.xml)                       -->
+	<!-- ============================================================ -->
+	<menu name="mainmenu" container="9000">
+		<allow widgets="true" backgrounds="true" submenus="true" />
+		<!-- item 13 hubs: remember the selected item for the hub window; when it opens as a hub ($EXP[HubOpenFocused],
+		     Includes_Hub.xml) the hub replaces the window the item's own action opened, so Back returns to Home. -->
+		<defaults>
+			<action when="before" condition="$EXP[HubOpenFocused]">SetProperty(HubItem,$INFO[Container(9000).ListItem.Property(name)],home)</action>
+			<action when="before" condition="$EXP[HubOpenFocused]">SetProperty(HubLabel,$INFO[Container(9000).ListItem.Label],home)</action>
+			<action when="before" condition="$EXP[HubOpenFocused]">SetProperty(HubIcon,$INFO[Container(9000).ListItem.Icon],home)</action>
+			<action when="before" condition="$EXP[HubOpenFocused]">SetProperty(HubAction,"$INFO[Container(9000).ListItem.Property(action)]",home)</action>
+			<action when="before" condition="$EXP[HubOpenFocused]">SetProperty(HubBackground,$INFO[Container(9000).ListItem.Property(backgroundPath)],home)</action>
+			<action when="after" condition="$EXP[HubOpenFocused]">ReplaceWindow(1136)</action>
+		</defaults>
+
+		<item name="pictures" submenu="pictures" background="pictures">
+			<label>1</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/pictures.png</icon>
+			<action>ActivateWindow(pictures)</action>
+		</item>
+
+		<item name="musicvideos" submenu="musicvideos" background="musicvideos">
+			<label>20389</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/musicvideos.png</icon>
+			<!-- v2 visibleoverride: condition="Library.HasContent(MusicVideos)" -> ActivateWindow(Videos,sources://video/,return) -->
+			<action condition="Library.HasContent(MusicVideos)">ActivateWindow(videos,videodb://musicvideos/titles/,return)</action>
+			<action condition="!Library.HasContent(MusicVideos)">ActivateWindow(Videos,sources://video/,return)</action>
+		</item>
+
+		<item name="music" submenu="music" background="music">
+			<label>2</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/music.png</icon>
+			<!-- v2 visibleoverride: condition="Library.HasContent(Music)" -> ActivateWindow(MusicLibrary,sources://music/,return) -->
+			<action condition="Library.HasContent(Music)">ActivateWindow(music,musicdb://artists/,return)</action>
+			<action condition="!Library.HasContent(Music)">ActivateWindow(MusicLibrary,sources://music/,return)</action>
+		</item>
+
+		<item name="movies" submenu="movies" background="movies">
+			<label>342</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/movies.png</icon>
+			<!-- v2 visibleoverride: condition="Library.HasContent(Movies)" -> ActivateWindow(Videos,sources://video/,return) -->
+			<action condition="Library.HasContent(Movies)">ActivateWindow(videos,videodb://movies/titles/,return)</action>
+			<action condition="!Library.HasContent(Movies)">ActivateWindow(Videos,sources://video/,return)</action>
+		</item>
+
+		<item name="tvshows" submenu="tvshows" background="tvshows">
+			<label>20343</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/tvshows.png</icon>
+			<!-- v2 visibleoverride: condition="Library.HasContent(TVShows)" -> ActivateWindow(Videos,sources://video/,return) -->
+			<action condition="Library.HasContent(TVShows)">ActivateWindow(videos,videodb://tvshows/titles/,return)</action>
+			<action condition="!Library.HasContent(TVShows)">ActivateWindow(Videos,sources://video/,return)</action>
+		</item>
+
+		<item name="tv" submenu="tv" background="tv">
+			<label>31173</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/tv.png</icon>
+			<action>ActivateWindow(tvchannels)</action>
+			<!-- v2 added this by itself; v3 does not -->
+			<visible>System.HasPVRAddon</visible>
+		</item>
+
+		<item name="radio" submenu="radio" background="radio">
+			<label>19021</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/radio.png</icon>
+			<action>ActivateWindow(radiochannels)</action>
+			<!-- v2 added this by itself; v3 does not -->
+			<visible>System.HasPVRAddon</visible>
+		</item>
+
+		<item name="videos" submenu="videos" background="videos">
+			<label>3</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/videos.png</icon>
+			<action>ActivateWindow(videos,root)</action>
+		</item>
+
+		<item name="games" submenu="games" background="games">
+			<label>15016</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/games.png</icon>
+			<action>ActivateWindow(games)</action>
+			<visible>System.GetBool(gamesgeneral.enable)</visible>
+		</item>
+
+		<item name="addons" submenu="addons" background="addons">
+			<label>24001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/addons.png</icon>
+			<action>ActivateWindow(1114)</action>
+		</item>
+
+		<item name="system" submenu="system" background="system">
+			<label>13000</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/system.png</icon>
+			<action>ActivateWindow(settings)</action>
+		</item>
+
+		<item name="weather" submenu="weather" background="weather">
+			<label>8</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/weather.png</icon>
+			<!-- v2 visibleoverride: condition="!String.IsEmpty(Weather.Plugin)" -> ReplaceWindow(servicesettings,weather) -->
+			<action condition="!String.IsEmpty(Weather.Plugin)">ActivateWindow(weather)</action>
+			<action condition="String.IsEmpty(Weather.Plugin)">ReplaceWindow(servicesettings,weather)</action>
+		</item>
+	</menu>
+
+	<!-- ============================================================ -->
+	<!-- SHORTCUTS / SEARCH MENU  (source: shortcuts_DATA.xml)        -->
+	<!-- v2 globaloverride group="shortcuts": Action(Close) before each item action -->
+	<!-- ============================================================ -->
+	<menu name="shortcuts">
+		<defaults>
+			<action when="before">Action(Close)</action>
+		</defaults>
+
+		<item name="movies">
+			<label>342</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/movies.png</icon>
+			<action>ActivateWindow(videos,videodb://movies/titles/)</action>
+		</item>
+		<item name="tvshows">
+			<label>20343</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/tvshows.png</icon>
+			<action>ActivateWindow(videos,videodb://tvshows/titles/)</action>
+		</item>
+		<item name="music">
+			<label>2</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/music.png</icon>
+			<action>ActivateWindow(music,musicdb://artists/)</action>
+		</item>
+		<item name="musicvideos">
+			<label>20389</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/musicvideos.png</icon>
+			<action>ActivateWindow(videos,videodb://musicvideos/titles/)</action>
+		</item>
+		<item name="tv">
+			<label>19020</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/tv.png</icon>
+			<action>ActivateWindow(tvchannels,return)</action>
+		</item>
+		<item name="games">
+			<label>15016</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/games.png</icon>
+			<action>ActivateWindow(games)</action>
+		</item>
+		<item name="addons">
+			<label>24001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/addons.png</icon>
+			<action>ActivateWindow(addonbrowser,return)</action>
+		</item>
+		<!-- v2 search override (group="shortcuts", action="ActivateWindow(1112)"):
+		     clear SearchTerm, then open search window. Action(Close) from <defaults> runs first. -->
+		<item name="search">
+			<label>137</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/search.png</icon>
+			<action>Skin.SetString(SearchTerm)</action>
+			<action>ActivateWindow(1112)</action>
+		</item>
+		<item name="favourites">
+			<label>1036</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/favourites.png</icon>
+			<action>ActivateWindow(favouritesbrowser)</action>
+		</item>
+	</menu>
+
+	<!-- ============================================================ -->
+	<!-- SUBMENUS                                                     -->
+	<!-- ============================================================ -->
+
+	<!-- pictures (source: pictures_DATA.xml) -->
+	<submenu name="pictures">
+		<item name="24001">
+			<label>24001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonPicture.png</icon>
+			<action>ActivateWindow(pictures,addons,return)</action>
+		</item>
+	</submenu>
+
+	<!-- musicvideos (source: musicvideos_DATA.xml) -->
+	<!-- v2 submenu-level visibleoverride (PENDING per-item wiring, see summary):
+	       group="musicvideos" condition="Library.HasContent(MusicVideos)" -> ActivateWindow(Videos,sources://video/,return) -->
+	<submenu name="musicvideos">
+		<item name="135">
+			<label>135</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultMusicGenres.png</icon>
+			<action>ActivateWindow(videos,videodb://musicvideos/genres,return)</action>
+		</item>
+		<item name="20382">
+			<label>$LOCALIZE[31652]</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultRecentlyAddedMusicVideos.png</icon>
+			<action>ActivateWindow(videos,videodb://recentlyaddedmusicvideos/,return)</action>
+		</item>
+		<item name="589">
+			<label>589</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultPartyMode.png</icon>
+			<action>PlayerControl(PartyMode(video))</action>
+		</item>
+		<item name="133">
+			<label>133</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultMusicArtists.png</icon>
+			<action>ActivateWindow(videos,videodb://musicvideos/artists,return)</action>
+		</item>
+		<item name="14022">
+			<label>14022</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultLibrary.png</icon>
+			<action>ActivateWindow(videos,library://video/musicvideos/,return)</action>
+		</item>
+	</submenu>
+
+	<!-- music (source: music_DATA.xml) -->
+	<!-- v2 submenu-level visibleoverride (PENDING per-item wiring, see summary):
+	       group="music" condition="Library.HasContent(Music)" -> ActivateWindow(MusicLibrary,sources://music/,return) -->
+	<submenu name="music">
+		<item name="135">
+			<label>135</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultMusicGenres.png</icon>
+			<action>ActivateWindow(music,musicdb://genres/,return)</action>
+		</item>
+		<item name="20382">
+			<label>$LOCALIZE[31652]</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultMusicRecentlyAdded.png</icon>
+			<action>ActivateWindow(music,musicdb://recentlyaddedalbums/,return)</action>
+		</item>
+		<item name="589">
+			<label>589</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultPartyMode.png</icon>
+			<action>PlayerControl(PartyMode(music))</action>
+		</item>
+		<item name="24001">
+			<label>24001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonMusic.png</icon>
+			<action>ActivateWindow(music,addons://sources/audio/,return)</action>
+		</item>
+		<item name="14022">
+			<label>14022</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultLibrary.png</icon>
+			<action>ActivateWindow(music,root)</action>
+		</item>
+	</submenu>
+
+	<!-- movies (source: movies_DATA.xml) -->
+	<!-- v2 submenu-level visibleoverrides (PENDING per-item wiring, see summary):
+	       group="movies" condition="Library.HasContent(Movies)"    -> ActivateWindow(Videos,sources://video/,return)
+	       group="movies" condition="Library.HasContent(MovieSets)" -> ActivateWindow(Videos,sources://video/,return) -->
+	<submenu name="movies">
+		<item name="135">
+			<label>135</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultGenre.png</icon>
+			<action>ActivateWindow(videos,videodb://movies/genres/,return)</action>
+		</item>
+		<item name="20382">
+			<label>$LOCALIZE[31652]</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultRecentlyAddedMovies.png</icon>
+			<action>ActivateWindow(videos,videodb://recentlyaddedmovies/,return)</action>
+		</item>
+		<item name="575">
+			<label>575</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultInProgressShows.png</icon>
+			<action>ActivateWindow(videos,special://home/addons/resource.images.skin.madnox/resources/playlists/01movies/inprogress.xsp,return)</action>
+		</item>
+		<item name="20434">
+			<label>20434</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultSets.png</icon>
+			<action>ActivateWindow(videos,videodb://movies/sets/,return)</action>
+		</item>
+		<item name="14022">
+			<label>14022</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultLibrary.png</icon>
+			<action>ActivateWindow(videos,library://video/movies/,return)</action>
+		</item>
+	</submenu>
+
+	<!-- tvshows (source: tvshows_DATA.xml) -->
+	<!-- v2 submenu-level visibleoverride (PENDING per-item wiring, see summary):
+	       group="tvshows" condition="Library.HasContent(TVShows)" -> ActivateWindow(Videos,sources://video/,return) -->
+	<submenu name="tvshows">
+		<item name="135">
+			<label>135</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultGenre.png</icon>
+			<action>ActivateWindow(videos,videodb://tvshows/genres/,return)</action>
+		</item>
+		<item name="20382">
+			<label>$LOCALIZE[31652]</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultRecentlyAddedEpisodes.png</icon>
+			<action>ActivateWindow(videos,videodb://recentlyaddedepisodes/,return)</action>
+		</item>
+		<item name="575">
+			<label>575</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultInProgressShows.png</icon>
+			<action>ActivateWindow(videos,videodb://inprogresstvshows/,return)</action>
+		</item>
+		<item name="31280">
+			<label>31280</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultYear.png</icon>
+			<!-- Next Aired needs TMDb Helper 6+ when installed (5.x crashes the list on Kodi 22, 2026-12-09) -->
+			<visible>!System.HasAddon(plugin.video.themoviedb.helper) | !String.StartsWith(System.AddonVersion(plugin.video.themoviedb.helper),5.)</visible>
+			<action condition="System.HasAddon(plugin.video.themoviedb.helper)">ActivateWindow(1102)</action>
+			<action condition="!System.HasAddon(plugin.video.themoviedb.helper)">InstallAddon(plugin.video.themoviedb.helper)</action>
+		</item>
+		<item name="14022">
+			<label>14022</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultLibrary.png</icon>
+			<action>ActivateWindow(videos,library://video/tvshows/,return)</action>
+		</item>
+	</submenu>
+
+	<!-- tv (source: tv_DATA.xml) -->
+	<submenu name="tv">
+		<item name="137">
+			<label>137</label>
+			<icon>DefaultPVRSearch.png</icon>
+			<action>ActivateWindow(tvsearch)</action>
+		</item>
+		<item name="19163">
+			<label>19163</label>
+			<icon>DefaultPVRRecordings.png</icon>
+			<action>ActivateWindow(tvrecordings)</action>
+		</item>
+		<item name="19069">
+			<label>19069</label>
+			<icon>DefaultPVRGuide.png</icon>
+			<action>ActivateWindow(tvguide)</action>
+		</item>
+		<item name="19040">
+			<label>19040</label>
+			<icon>DefaultPVRTimers.png</icon>
+			<action>ActivateWindow(tvtimers)</action>
+		</item>
+		<item name="19138">
+			<label>19138</label>
+			<icon>DefaultPVRTimerRules.png</icon>
+			<action>ActivateWindow(tvtimerrules)</action>
+		</item>
+	</submenu>
+
+	<!-- radio (source: radio_DATA.xml) -->
+	<submenu name="radio">
+		<item name="137">
+			<label>137</label>
+			<icon>DefaultPVRSearch.png</icon>
+			<action>ActivateWindow(radiosearch)</action>
+		</item>
+		<item name="19163">
+			<label>19163</label>
+			<icon>DefaultPVRRecordings.png</icon>
+			<action>ActivateWindow(radiorecordings)</action>
+		</item>
+		<item name="19069">
+			<label>19069</label>
+			<icon>DefaultPVRGuide.png</icon>
+			<action>ActivateWindow(radioguide)</action>
+		</item>
+		<item name="19040">
+			<label>19040</label>
+			<icon>DefaultPVRTimers.png</icon>
+			<action>ActivateWindow(radiotimers)</action>
+		</item>
+		<item name="19138">
+			<label>19138</label>
+			<icon>DefaultPVRTimerRules.png</icon>
+			<action>ActivateWindow(radiotimerrules)</action>
+		</item>
+	</submenu>
+
+	<!-- videos (source: videos_DATA.xml) -->
+	<submenu name="videos">
+		<item name="24001">
+			<label>24001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonVideo.png</icon>
+			<action>ActivateWindow(videos,addons,return)</action>
+		</item>
+		<item name="744">
+			<label>744</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultFolder.png</icon>
+			<action>ActivateWindow(videos,files,return)</action>
+		</item>
+		<item name="136">
+			<label>136</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultVideoPlaylists.png</icon>
+			<action>ActivateWindow(videos,playlists,return)</action>
+		</item>
+	</submenu>
+
+	<!-- games (source: games_DATA.xml) -->
+	<submenu name="games">
+		<item name="Addons">
+			<label>24001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonGame.png</icon>
+			<action>ActivateWindow(games,addons,return)</action>
+		</item>
+	</submenu>
+
+	<!-- addons (source: addons_DATA.xml) -->
+	<submenu name="addons">
+		<!-- Short labels (2026-10-05): heading already says Add-ons; full names truncated beside the icon -->
+		<item name="1038">
+			<label>2</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonMusic.png</icon>
+			<action>ActivateWindow(Music,Addons,return)</action>
+		</item>
+		<item name="1037">
+			<label>3</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonVideo.png</icon>
+			<action>ActivateWindow(Videos,Addons,return)</action>
+		</item>
+		<item name="10040">
+			<label>$LOCALIZE[31653]</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddon.png</icon>
+			<action>ActivateWindow(Addonbrowser)</action>
+		</item>
+		<item name="1043">
+			<label>10001</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonProgram.png</icon>
+			<action>ActivateWindow(Programs,Addons,return)</action>
+		</item>
+		<item name="1039">
+			<label>1</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonPicture.png</icon>
+			<action>ActivateWindow(Pictures,Addons,return)</action>
+		</item>
+	</submenu>
+
+	<!-- system (source: system_DATA.xml) -->
+	<submenu name="system">
+		<item name="130">
+			<label>130</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultSystemInfo.png</icon>
+			<action>ActivateWindow(SystemInfo)</action>
+		</item>
+		<item name="7">
+			<label>7</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultHardDisk.png</icon>
+			<action>ActivateWindow(FileManager)</action>
+		</item>
+		<item name="20077">
+			<label>20077</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonSkin.png</icon>
+			<action>ActivateWindow(SkinSettings)</action>
+		</item>
+		<item name="10050">
+			<label>10050</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultEventLog.png</icon>
+			<action>ActivateWindow(Eventlog)</action>
+		</item>
+		<item name="13200">
+			<label>13200</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultUser.png</icon>
+			<action>ActivateWindow(Profiles)</action>
+		</item>
+	</submenu>
+
+	<!-- weather (source: weather_DATA.xml) -->
+	<submenu name="weather">
+		<item name="5">
+			<label>5</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonService.png</icon>
+			<action>ActivateWindow(servicesettings,weather)</action>
+		</item>
+		<item name="209">
+			<label>209</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultNext.png</icon>
+			<action>Weather.LocationNext</action>
+		</item>
+		<item name="184">
+			<label>184</label>
+			<icon>special://home/addons/resource.images.skin.madnox/resources/icons/DefaultRefresh.png</icon>
+			<action>Weather.Refresh</action>
+		</item>
+	</submenu>
+
+	<!-- ============================================================ -->
+	<!-- SHORTCUT PICKER GROUPINGS  ("Choose item for menu", button 401)          -->
+	<!-- 1:1 port of the v2 addon's DEFAULT tree (Omega reference:                -->
+	<!-- script.skinshortcuts 2.0.3 resources/shortcuts/overrides.xml <groupings> -->
+	<!-- + library.py common/pvr/radio/settings/commands lists). v2 built these    -->
+	<!-- in Python; v3 ships no defaults, so they are spelled out here.            -->
+	<!-- LABEL RULES (v3 resolve_label):                                           -->
+	<!--   bare 32000-32999 -> script.skinshortcuts strings (v3 kept v2's IDs)     -->
+	<!--   picked SHORTCUT labels are saved raw -> use $LOCALIZE[n] (core/skin)    -->
+	<!--   or $ADDON[script.skinshortcuts n]; never a bare number on a shortcut.  -->
+	<!-- Shortcut name = a submenu name (movies, tvshows, ...) auto-attaches that  -->
+	<!-- default submenu on pick (pickers.py get_default_menu).                    -->
+	<!-- ============================================================ -->
+	<groupings>
+		<!-- Common (v2 library.py common()) -->
+		<group name="common" label="32029" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultCommon.png">
+			<shortcut name="videos" label="$LOCALIZE[3]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/videos.png">
+				<action>ActivateWindow(Videos)</action>
+			</shortcut>
+			<shortcut name="movies" label="$LOCALIZE[342]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/movies.png">
+				<action>ActivateWindow(Videos,videodb://movies/titles/,return)</action>
+			</shortcut>
+			<shortcut name="tvshows" label="$LOCALIZE[20343]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/tvshows.png">
+				<action>ActivateWindow(Videos,videodb://tvshows/titles/,return)</action>
+			</shortcut>
+			<shortcut name="tv" label="$ADDON[script.skinshortcuts 32022]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/tv.png">
+				<action>ActivateWindow(TVGuide)</action>
+			</shortcut>
+			<shortcut name="radio" label="$ADDON[script.skinshortcuts 32087]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/radio.png">
+				<action>ActivateWindow(RadioGuide)</action>
+			</shortcut>
+			<shortcut name="music" label="$LOCALIZE[2]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/music.png">
+				<action>ActivateWindow(Music)</action>
+			</shortcut>
+			<shortcut name="partymode" label="$LOCALIZE[589]" icon="DefaultPartyMode.png">
+				<action>PlayerControl(PartyMode)</action>
+			</shortcut>
+			<shortcut name="partymodevideo" label="$ADDON[script.skinshortcuts 32108]" icon="DefaultMusicVideos.png">
+				<action>PlayerControl(PartyMode(Video))</action>
+			</shortcut>
+			<shortcut name="musicvideos" label="$LOCALIZE[20389]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/musicvideos.png">
+				<action>ActivateWindow(Videos,videodb://musicvideos/titles/,return)</action>
+			</shortcut>
+			<shortcut name="pictures" label="$LOCALIZE[10002]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/pictures.png">
+				<action>ActivateWindow(Pictures)</action>
+			</shortcut>
+			<shortcut name="weather" label="$LOCALIZE[12600]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/weather.png">
+				<action>ActivateWindow(Weather)</action>
+			</shortcut>
+			<shortcut name="addons" label="$LOCALIZE[10001]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/addons.png">
+				<action>ActivateWindow(Programs,Addons,return)</action>
+			</shortcut>
+			<shortcut name="playdvd" label="$ADDON[script.skinshortcuts 32032]" icon="DefaultDVDFull.png">
+				<action>PlayDVD</action>
+			</shortcut>
+			<shortcut name="ejecttray" label="$ADDON[script.skinshortcuts 32033]" icon="DefaultDVDFull.png">
+				<action>EjectTray()</action>
+			</shortcut>
+			<shortcut name="system" label="$LOCALIZE[10004]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/system.png">
+				<action>ActivateWindow(Settings)</action>
+			</shortcut>
+			<shortcut name="filemanager" label="$LOCALIZE[7]" icon="DefaultFolder.png">
+				<action>ActivateWindow(FileManager)</action>
+			</shortcut>
+			<shortcut name="profiles" label="$LOCALIZE[13200]" icon="DefaultUser.png">
+				<action>ActivateWindow(Profiles)</action>
+			</shortcut>
+			<shortcut name="systeminfo" label="$LOCALIZE[10007]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultSystemInfo.png">
+				<action>ActivateWindow(SystemInfo)</action>
+			</shortcut>
+			<shortcut name="eventlog" label="$LOCALIZE[14111]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultEventLog.png">
+				<action>ActivateWindow(EventLog,events://,return)</action>
+			</shortcut>
+			<shortcut name="favourites" label="$LOCALIZE[1036]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/favourites.png">
+				<action>ActivateWindow(Favourites)</action>
+			</shortcut>
+			<!-- Madnox extra (not in v2 common): skin search window -->
+			<shortcut name="search" label="$LOCALIZE[137]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/search.png">
+				<action>ActivateWindow(1112)</action>
+			</shortcut>
+			<!-- Madnox extra (2026-11-06, open item 13 #3): random pick that fits tonight (surprise_me.py) -->
+			<shortcut name="surpriseme" label="$LOCALIZE[31320]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/surprise_me.png">
+				<action>RunScript(script.skin.madnox,action=surprise_me)</action>
+			</shortcut>
+		</group>
+
+		<!-- Video Library (v2: video nodes + Playlist / Video Add-On / Sources) -->
+		<group name="videolibrary" label="32030" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultVideo.png">
+			<content source="nodes" target="videos" />
+			<group name="videolibrary-playlists" label="32040" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultVideoPlaylists.png">
+				<content source="playlists" target="videos" />
+			</group>
+			<group name="videolibrary-addons" label="32010" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonVideo.png">
+				<shortcut name="videoaddons" label="$LOCALIZE[1037]" icon="DefaultAddonVideo.png">
+					<action>ActivateWindow(Videos,Addons,return)</action>
+				</shortcut>
+				<content source="addons" target="videos" />
+			</group>
+			<group name="videolibrary-sources" label="32075" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultHardDisk.png">
+				<content source="sources" target="videos" />
+			</group>
+		</group>
+
+		<!-- Music Library (v2: music nodes + Playlist / Music Add-On / Sources) -->
+		<group name="musiclibrary" label="32031" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultMusicAlbums.png">
+			<content source="nodes" target="music" />
+			<group name="musiclibrary-playlists" label="32040" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultMusicPlaylists.png">
+				<content source="playlists" target="music" />
+			</group>
+			<group name="musiclibrary-addons" label="32011" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonMusic.png">
+				<shortcut name="musicaddons" label="$LOCALIZE[1038]" icon="DefaultAddonMusic.png">
+					<action>ActivateWindow(Music,Addons,return)</action>
+				</shortcut>
+				<content source="addons" target="music" />
+			</group>
+			<group name="musiclibrary-sources" label="32075" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultHardDisk.png">
+				<content source="sources" target="music" />
+			</group>
+		</group>
+
+		<!-- Live TV (v2 library.py pvrlibrary() + TV channels) -->
+		<group name="livetv" label="32017" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonPVRClient.png" visible="PVR.HasTVChannels">
+			<shortcut name="tvchannels" label="$LOCALIZE[19019]" icon="DefaultTVShows.png">
+				<action>ActivateWindow(TVChannels)</action>
+			</shortcut>
+			<shortcut name="tvguide" label="$LOCALIZE[22020]" icon="DefaultTVShows.png">
+				<action>ActivateWindow(TVGuide)</action>
+			</shortcut>
+			<shortcut name="tvrecordings" label="$LOCALIZE[19017]" icon="DefaultTVShows.png">
+				<action>ActivateWindow(TVRecordings)</action>
+			</shortcut>
+			<shortcut name="tvtimers" label="$LOCALIZE[19040]" icon="DefaultTVShows.png">
+				<action>ActivateWindow(TVTimers)</action>
+			</shortcut>
+			<shortcut name="tvtimerrules" label="$LOCALIZE[19138]" icon="DefaultTVShows.png">
+				<action>ActivateWindow(TVTimerRules)</action>
+			</shortcut>
+			<shortcut name="tvsearch" label="$LOCALIZE[137]" icon="DefaultTVShows.png">
+				<action>ActivateWindow(TVSearch)</action>
+			</shortcut>
+			<shortcut name="playpvrtv" label="$ADDON[script.skinshortcuts 32066]" icon="DefaultTVShows.png">
+				<action>PlayPvrTV</action>
+			</shortcut>
+			<shortcut name="playpvr" label="$ADDON[script.skinshortcuts 32068]" icon="DefaultTVShows.png">
+				<action>PlayPvr</action>
+			</shortcut>
+			<group name="livetv-channels" label="$LOCALIZE[19023]" icon="DefaultPVRChannels.png">
+				<content source="pvr" target="tv" />
+			</group>
+		</group>
+
+		<!-- Radio (v2 library.py radiolibrary() + radio channels) -->
+		<group name="radiolibrary" label="32087" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultRadio.png" visible="PVR.HasRadioChannels">
+			<shortcut name="radiochannels" label="$LOCALIZE[19019]" icon="DefaultAudio.png">
+				<action>ActivateWindow(RadioChannels)</action>
+			</shortcut>
+			<shortcut name="radioguide" label="$LOCALIZE[22020]" icon="DefaultAudio.png">
+				<action>ActivateWindow(RadioGuide)</action>
+			</shortcut>
+			<shortcut name="radiorecordings" label="$LOCALIZE[19017]" icon="DefaultAudio.png">
+				<action>ActivateWindow(RadioRecordings)</action>
+			</shortcut>
+			<shortcut name="radiotimers" label="$LOCALIZE[19040]" icon="DefaultAudio.png">
+				<action>ActivateWindow(RadioTimers)</action>
+			</shortcut>
+			<shortcut name="radiotimerrules" label="$LOCALIZE[19138]" icon="DefaultAudio.png">
+				<action>ActivateWindow(RadioTimerRules)</action>
+			</shortcut>
+			<shortcut name="radiosearch" label="$LOCALIZE[137]" icon="DefaultAudio.png">
+				<action>ActivateWindow(RadioSearch)</action>
+			</shortcut>
+			<shortcut name="playpvrradio" label="$ADDON[script.skinshortcuts 32067]" icon="DefaultAudio.png">
+				<action>PlayPvrRadio</action>
+			</shortcut>
+			<shortcut name="playpvrlast" label="$ADDON[script.skinshortcuts 32068]" icon="DefaultAudio.png">
+				<action>PlayPvr</action>
+			</shortcut>
+			<group name="radio-channels" label="$LOCALIZE[19024]" icon="DefaultPVRChannels.png">
+				<content source="pvr" target="radio" />
+			</group>
+		</group>
+
+		<!-- Pictures (v2: picturesources) -->
+		<group name="picturelibrary" label="32020" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultPicture.png">
+			<content source="sources" target="pictures" />
+		</group>
+
+		<!-- Add-On (v2: Program / Video / Music / Picture add-on nodes) -->
+		<group name="addonlibrary" label="32007" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddon.png">
+			<group name="addons-program" label="32009" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonProgram.png">
+				<shortcut name="programaddons" label="$LOCALIZE[10001]" icon="DefaultAddonProgram.png">
+					<action>ActivateWindow(Programs,Addons,return)</action>
+				</shortcut>
+				<shortcut name="androidapps" label="$LOCALIZE[20244]" icon="DefaultAddonProgram.png" visible="System.Platform.Android">
+					<action>ActivateWindow(Programs,androidapp://sources/apps,return)</action>
+				</shortcut>
+				<content source="addons" target="programs" />
+			</group>
+			<group name="addons-video" label="32010" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonVideo.png">
+				<shortcut name="videoaddons2" label="$LOCALIZE[1037]" icon="DefaultAddonVideo.png">
+					<action>ActivateWindow(Videos,Addons,return)</action>
+				</shortcut>
+				<content source="addons" target="videos" />
+			</group>
+			<group name="addons-music" label="32011" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonMusic.png">
+				<shortcut name="musicaddons2" label="$LOCALIZE[1038]" icon="DefaultAddonMusic.png">
+					<action>ActivateWindow(Music,Addons,return)</action>
+				</shortcut>
+				<content source="addons" target="music" />
+			</group>
+			<group name="addons-picture" label="32012" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonPicture.png">
+				<shortcut name="pictureaddons" label="$LOCALIZE[1039]" icon="DefaultAddonPicture.png">
+					<action>ActivateWindow(Pictures,Addons,return)</action>
+				</shortcut>
+				<content source="addons" target="pictures" />
+			</group>
+		</group>
+
+		<!-- Favourite (v2: favourite) -->
+		<group name="favouritelibrary" label="32006" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultFavourites.png">
+			<content source="favourites" />
+		</group>
+
+		<!-- Settings (v2 library.py settings()) -->
+		<group name="settingslibrary" label="$LOCALIZE[10004]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultAddonService.png">
+			<shortcut name="settings" label="$LOCALIZE[10004]" icon="DefaultAddonService.png">
+				<action>ActivateWindow(Settings)</action>
+			</shortcut>
+			<shortcut name="pvrsettings" label="$LOCALIZE[19020]" icon="DefaultAddonPVRClient.png">
+				<action>ActivateWindow(PVRSettings)</action>
+			</shortcut>
+			<shortcut name="addonbrowser" label="$LOCALIZE[24001]" icon="DefaultAddon.png">
+				<action>ActivateWindow(AddonBrowser)</action>
+			</shortcut>
+			<shortcut name="servicesettings" label="$LOCALIZE[14036]" icon="DefaultAddonService.png">
+				<action>ActivateWindow(ServiceSettings)</action>
+			</shortcut>
+			<shortcut name="systemsettings" label="$LOCALIZE[13000]" icon="DefaultAddonService.png">
+				<action>ActivateWindow(SystemSettings)</action>
+			</shortcut>
+			<shortcut name="skinsettings" label="$LOCALIZE[20077]" icon="DefaultAddonSkin.png">
+				<action>ActivateWindow(SkinSettings)</action>
+			</shortcut>
+			<shortcut name="playersettings" label="$LOCALIZE[14200]" icon="DefaultAddonService.png">
+				<action>ActivateWindow(PlayerSettings)</action>
+			</shortcut>
+			<shortcut name="librarysettings" label="$LOCALIZE[14202]" icon="DefaultAddonLibrary.png">
+				<action>ActivateWindow(LibrarySettings)</action>
+			</shortcut>
+			<shortcut name="interfacesettings" label="$LOCALIZE[14206]" icon="DefaultAddonLookAndFeel.png">
+				<action>ActivateWindow(InterfaceSettings)</action>
+			</shortcut>
+		</group>
+
+		<!-- Kodi Command (v2 library.py more()) -->
+		<group name="commands" label="32054" icon="special://home/addons/resource.images.skin.madnox/resources/icons/DefaultPower.png">
+			<shortcut name="reboot" label="$LOCALIZE[13013]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png">
+				<action>Reboot</action>
+			</shortcut>
+			<shortcut name="shutdown" label="$LOCALIZE[13005]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png">
+				<action>ShutDown</action>
+			</shortcut>
+			<shortcut name="powerdown" label="$LOCALIZE[13016]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png">
+				<action>PowerDown</action>
+			</shortcut>
+			<shortcut name="quit" label="$LOCALIZE[13009]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png">
+				<action>Quit</action>
+			</shortcut>
+			<shortcut name="hibernate" label="$LOCALIZE[13010]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png">
+				<action>Hibernate</action>
+			</shortcut>
+			<shortcut name="suspend" label="$LOCALIZE[13011]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png">
+				<action>Suspend</action>
+			</shortcut>
+			<shortcut name="shutdowntimer" label="$LOCALIZE[19026]" icon="DefaultProgram.png">
+				<action>AlarmClock(shutdowntimer,XBMC.Shutdown())</action>
+			</shortcut>
+			<shortcut name="cancelshutdowntimer" label="$LOCALIZE[20151]" icon="DefaultProgram.png">
+				<action>CancelAlarm(shutdowntimer)</action>
+			</shortcut>
+			<shortcut name="screensaver" label="$LOCALIZE[360]" icon="DefaultAddonScreensaver.png">
+				<action>ActivateScreensaver</action>
+			</shortcut>
+			<shortcut name="minimize" label="$LOCALIZE[13014]" icon="DefaultProgram.png">
+				<action>Minimize</action>
+			</shortcut>
+			<shortcut name="mastermode" label="$LOCALIZE[20045]" icon="DefaultUser.png">
+				<action>Mastermode</action>
+			</shortcut>
+			<shortcut name="ripcd" label="$LOCALIZE[600]" icon="DefaultCDDA.png">
+				<action>RipCD</action>
+			</shortcut>
+			<shortcut name="updatevideolibrary" label="$ADDON[script.skinshortcuts 32046]" icon="DefaultVideo.png">
+				<action>UpdateLibrary(video,,true)</action>
+			</shortcut>
+			<shortcut name="updatemusiclibrary" label="$ADDON[script.skinshortcuts 32047]" icon="DefaultMusicAlbums.png">
+				<action>UpdateLibrary(music,,true)</action>
+			</shortcut>
+			<shortcut name="cleanvideolibrary" label="$ADDON[script.skinshortcuts 32055]" icon="DefaultVideo.png">
+				<action>CleanLibrary(video,true)</action>
+			</shortcut>
+			<shortcut name="cleanmusiclibrary" label="$ADDON[script.skinshortcuts 32056]" icon="DefaultMusicAlbums.png">
+				<action>CleanLibrary(music,true)</action>
+			</shortcut>
+			<shortcut name="restartapp" label="$LOCALIZE[13313]" icon="special://home/addons/resource.images.skin.madnox/resources/icons/power.png" visible="System.Platform.Windows | [System.Platform.Linux + !System.Platform.Linux.RaspberryPi]">
+				<action>RestartApp</action>
+			</shortcut>
+			<shortcut name="logoff" label="$LOCALIZE[20126]" icon="DefaultUser.png" visible="System.HasLoginScreen">
+				<action>System.LogOff</action>
+			</shortcut>
+		</group>
+	</groupings>
+
+	<!-- ============================================================ -->
+	<!-- ICON PICKER SOURCES  (source: overrides.xml thumbnailBrowseDefault) -->
+	<!-- ============================================================ -->
+	<icons>
+		<source label="$LOCALIZE[536]">special://home/addons/resource.images.skin.madnox/resources/icons/</source>
+		<source label="$LOCALIZE[1024]" icon="DefaultFolder.png">browse</source>
+	</icons>
+
+	<!-- ============================================================ -->
+	<!-- ACTION OVERRIDES  (source: overrides.xml <override>)         -->
+	<!-- ============================================================ -->
+	<overrides>
+		<!-- v2: <override action="ActivateWindow(Favourites)"> -> ActivateWindow(favouritesbrowser) -->
+		<action replace="ActivateWindow(Favourites)">ActivateWindow(favouritesbrowser)</action>
+	</overrides>
+
+	<!-- ============================================================ -->
+	<!-- WIDGET SLOT SUBDIALOGS  (20 slots, buttons 501-520)         -->
+	<!-- Resolves flag #3. Each click spawns a child dialog with     -->
+	<!-- property_suffix=".N" so property writes go to widgetX.N.   -->
+	<!-- ============================================================ -->
+	<dialogs>
+		<subdialog buttonID="501" mode="widget1" suffix=".1" setfocus="8121">
+			<onclose condition="widgetType.1=custom" action="menu" menu="{item}.customwidget.1" />
+		</subdialog>
+		<subdialog buttonID="502" mode="widget2" suffix=".2" setfocus="8122">
+			<onclose condition="widgetType.2=custom" action="menu" menu="{item}.customwidget.2" />
+		</subdialog>
+		<subdialog buttonID="503" mode="widget3" suffix=".3" setfocus="8123">
+			<onclose condition="widgetType.3=custom" action="menu" menu="{item}.customwidget.3" />
+		</subdialog>
+		<subdialog buttonID="504" mode="widget4" suffix=".4" setfocus="8124">
+			<onclose condition="widgetType.4=custom" action="menu" menu="{item}.customwidget.4" />
+		</subdialog>
+		<subdialog buttonID="505" mode="widget5" suffix=".5" setfocus="8125">
+			<onclose condition="widgetType.5=custom" action="menu" menu="{item}.customwidget.5" />
+		</subdialog>
+		<subdialog buttonID="506" mode="widget6" suffix=".6" setfocus="8126">
+			<onclose condition="widgetType.6=custom" action="menu" menu="{item}.customwidget.6" />
+		</subdialog>
+		<subdialog buttonID="507" mode="widget7" suffix=".7" setfocus="8127">
+			<onclose condition="widgetType.7=custom" action="menu" menu="{item}.customwidget.7" />
+		</subdialog>
+		<subdialog buttonID="508" mode="widget8" suffix=".8" setfocus="8128">
+			<onclose condition="widgetType.8=custom" action="menu" menu="{item}.customwidget.8" />
+		</subdialog>
+		<subdialog buttonID="509" mode="widget9" suffix=".9" setfocus="8129">
+			<onclose condition="widgetType.9=custom" action="menu" menu="{item}.customwidget.9" />
+		</subdialog>
+		<subdialog buttonID="510" mode="widget10" suffix=".10" setfocus="81210">
+			<onclose condition="widgetType.10=custom" action="menu" menu="{item}.customwidget.10" />
+		</subdialog>
+		<subdialog buttonID="511" mode="widget11" suffix=".11" setfocus="81211">
+			<onclose condition="widgetType.11=custom" action="menu" menu="{item}.customwidget.11" />
+		</subdialog>
+		<subdialog buttonID="512" mode="widget12" suffix=".12" setfocus="81212">
+			<onclose condition="widgetType.12=custom" action="menu" menu="{item}.customwidget.12" />
+		</subdialog>
+		<subdialog buttonID="513" mode="widget13" suffix=".13" setfocus="81213">
+			<onclose condition="widgetType.13=custom" action="menu" menu="{item}.customwidget.13" />
+		</subdialog>
+		<subdialog buttonID="514" mode="widget14" suffix=".14" setfocus="81214">
+			<onclose condition="widgetType.14=custom" action="menu" menu="{item}.customwidget.14" />
+		</subdialog>
+		<subdialog buttonID="515" mode="widget15" suffix=".15" setfocus="81215">
+			<onclose condition="widgetType.15=custom" action="menu" menu="{item}.customwidget.15" />
+		</subdialog>
+		<subdialog buttonID="516" mode="widget16" suffix=".16" setfocus="81216">
+			<onclose condition="widgetType.16=custom" action="menu" menu="{item}.customwidget.16" />
+		</subdialog>
+		<subdialog buttonID="517" mode="widget17" suffix=".17" setfocus="81217">
+			<onclose condition="widgetType.17=custom" action="menu" menu="{item}.customwidget.17" />
+		</subdialog>
+		<subdialog buttonID="518" mode="widget18" suffix=".18" setfocus="81218">
+			<onclose condition="widgetType.18=custom" action="menu" menu="{item}.customwidget.18" />
+		</subdialog>
+		<subdialog buttonID="519" mode="widget19" suffix=".19" setfocus="81219">
+			<onclose condition="widgetType.19=custom" action="menu" menu="{item}.customwidget.19" />
+		</subdialog>
+		<subdialog buttonID="520" mode="widget20" suffix=".20" setfocus="81220">
+			<onclose condition="widgetType.20=custom" action="menu" menu="{item}.customwidget.20" />
+		</subdialog>
+	</dialogs>
+
+	<!-- ============================================================ -->
+	<!-- CONTEXT MENU  (v2 default behavior: enabled)                 -->
+	<!-- ============================================================ -->
+	<contextmenu>true</contextmenu>
+</menus>

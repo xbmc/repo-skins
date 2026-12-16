@@ -1,0 +1,2739 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<window>
+	<defaultcontrol always="true">9000</defaultcontrol>
+	<menucontrol>9050</menucontrol>
+
+	<!-- =============================================================== -->
+	<!-- INITIALIZATION SCRIPTS                                          -->
+	<!-- One-shot guard: Madnox.HomeInitDone ensures these only fire    -->
+	<!-- on the first Home load per session, not on every return.       -->
+	<!-- =============================================================== -->
+
+	<!-- First run: setup wizard (Custom_1134_SetupWizard.xml, script.skin.madnox setup_wizard.py, 2026-10-15). It applies the
+	     template, style, startup, menus, widgets and extras in one go and sets every done-flag below, so those one-shots stay quiet.
+	     Upgrades (style already chosen, or any Modern switch on) are marked done silently and never see it. -->
+	<!-- Hub Home: flip the tile layouts after the playlist fanart lists load (Includes_HomeHub.xml), 2026-10-22 -->
+	<!-- Settings history capture (open item 13a): catches changes made by scripts + reloads (Looks, home style) -->
+	<onload>AlarmClock(SettingsHistoryCapture,RunScript(script.skin.madnox,action=settings_history,cmd=capture,source=home),00:00:06,silent)</onload>
+	<onload condition="Skin.HasSetting(KidsMode)">AlarmClock(KidsRefresh,RunScript(script.skin.madnox,action=kids_refresh),00:00:08,silent)</onload>
+	<!-- Kids mode on/off: land on Movies (kids) / back on the item you were on before (kids_mode.toggle) -->
+	<onload condition="!String.IsEmpty(Window(Home).Property(KidsMenuFocus))">SetFocus(9000,$INFO[Window(Home).Property(KidsMenuFocus)],absolute)</onload>
+	<onload condition="!String.IsEmpty(Window(Home).Property(KidsMenuFocus))">ClearProperty(KidsMenuFocus,home)</onload>
+	<onload condition="Skin.HasSetting(KidsMode) + !String.IsEmpty(Skin.String(KidsLimit))">AlarmClock(KidsWatch,RunScript(script.skin.madnox,action=kids_watch),00:00:05,silent)</onload>
+	<onload condition="Skin.HasSetting(MainMenuHub)">AlarmClock(HubTilesFlip1,SetProperty(HubTilesFlip,1,Home),00:00:04,silent)</onload>
+	<onload condition="Skin.HasSetting(MainMenuHub)">AlarmClock(HubTilesFlip2,ClearProperty(HubTilesFlip,Home),00:00:12,silent)</onload>
+	<onload condition="System.HasAddon(script.skin.madnox) + !Skin.HasSetting(Madnox.SetupDone) + [Skin.HasSetting(Madnox.StyleChosen) | $EXP[ModernAnyOn]]">Skin.SetBool(Madnox.SetupDone)</onload>
+	<onload condition="System.HasAddon(script.skin.madnox) + !Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(Madnox.StyleChosen) + !$EXP[ModernAnyOn]">AlarmClock(MadnoxSetupWizard,RunScript(script.skin.madnox,action=setup_wizard,cmd=open),00:00:03,true,true)</onload>
+	<!-- item 18: What's new after an update (script compares versions; once per session) -->
+	<onload condition="System.HasAddon(script.skin.madnox) + !Skin.HasSetting(WhatsNewDisabled) + String.IsEmpty(Window(Home).Property(MadnoxWhatsNewChecked))">AlarmClock(MadnoxWhatsNew,RunScript(script.skin.madnox,action=whatsnew),00:00:05,true,true)</onload>
+
+	<!-- Background Migration -->
+	<!-- Menu writers live in Madnox Tools (KittmasterRepo) since 2026-12-16: Kodi's repo helper may not touch Skin Shortcuts files -->
+	<onload condition="System.AddonIsEnabled(script.madnox.tools) + Skin.HasSetting(Madnox.Settings.Initialized) + !Skin.HasSetting(Madnox_Backgrounds_Migrated)">RunScript(script.madnox.tools,action=migrate_bgs,mode=auto)</onload>
+
+	<!-- Omega -> Piers: skinshortcuts v3 ignores v2 menu data. Offer once to restore it (silent when there is
+	     no v2 data or the user already has v3 customisations). Sets Madnox_V2Menus_Checked itself. -->
+	<onload condition="System.AddonIsEnabled(script.madnox.tools) + Skin.HasSetting(Madnox.Settings.Initialized) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(Madnox_V2Menus_Checked)">RunScript(script.madnox.tools,action=migrate_v2,mode=auto)</onload>
+
+	<!-- Skin Shortcuts — V3: type=buildxml only, no mainmenuID/group params -->
+	<onload condition="System.HasAddon(script.skinshortcuts)">RunScript(script.skinshortcuts,type=buildxml)</onload>
+
+	<!-- Signal Home is ready -->
+	<onload>SetProperty(Madnox.SkinReady,True,Home)</onload>
+	<onload condition="!String.IsEmpty(Skin.String(SpoilerGuard))">AlarmClock(MadnoxSpoiler,RunScript(script.skin.madnox,action=spoiler_watch),00:00:05,silent)</onload>
+	<onload condition="Skin.HasSetting(AutoDim)">AlarmClock(MadnoxAutoDim,RunScript(script.skin.madnox,action=auto_dim,cmd=check),00:00:02,silent)</onload>
+
+	<!-- CLEANUP INTRO STATE: Clears the boolean once we safely reach Home -->
+	<onload>Skin.Reset(Madnox.IntroActive)</onload>
+	<!-- Reset vertical submenu state on every Home load -->
+	<onload>ClearProperty(VertSubOpen,Home)</onload>
+
+	<!-- Default the carousel to widget slot 1 so it renders at rest (not just after entering widgets) -->
+	<onload>SetProperty(WidgetActiveSlot,.1,Home)</onload>
+	<!-- WidgetActiveSlotNum mirrors WidgetActiveSlot without the dot prefix so it can be used in -->
+	<!-- runtime SetFocus ID construction: "1600" + WidgetActiveSlotNum + mainmenuid = panel id.  -->
+	<onload>SetProperty(WidgetActiveSlotNum,1,Home)</onload>
+	<!-- Back from a hub after its < > arrows (hub_step.py): focus the menu item that hub belongs to, once -->
+	<onload condition="!String.IsEmpty(Window(Home).Property(HubReturnIndex))">SetFocus(9000,$INFO[Window(Home).Property(HubReturnIndex)],absolute)</onload>
+	<onload condition="!String.IsEmpty(Window(Home).Property(HubReturnIndex))">ClearProperty(HubReturnIndex,home)</onload>
+
+	<!-- TMDb validation: only on first Home load per session -->
+	<onload condition="System.HasAddon(script.skin.madnox) + !System.AddonIsEnabled(plugin.video.themoviedb.helper) + !String.IsEqual(Window(Home).Property(Madnox.HomeInitDone),true)">AlarmClock(MadnoxTMDbCheck,RunScript(script.skin.madnox,action=validate_tmdb_helper),00:00:04,true,true)</onload>
+
+	<!-- Optional extras: only on first Home load per session -->
+	<onload condition="System.AddonIsEnabled(script.madnox.tools) + Skin.HasSetting(Madnox.Settings.Initialized) + Skin.HasSetting(Madnox.SetupDone) + [Skin.HasSetting(Madnox.StyleChosen) | $EXP[ModernAnyOn]] + !Skin.HasSetting(madnox.extrasinstalled) + !String.IsEqual(Window(Home).Property(Madnox.HomeInitDone),true)">AlarmClock(MadnoxExtrasDelay,RunScript(script.madnox.tools,action=install_extras),00:00:05,true,true)</onload>
+	<!-- After the restart that shows the new file manager sources: help with installing the two repositories (once) -->
+	<onload condition="System.AddonIsEnabled(script.madnox.tools) + Skin.HasSetting(Madnox.SetupDone) + Skin.HasSetting(Madnox.RepoSetup) + !String.IsEqual(Window(Home).Property(Madnox.HomeInitDone),true)">AlarmClock(MadnoxRepoSetup,RunScript(script.madnox.tools,action=install_extras,cmd=repos),00:00:10,true,false)</onload>
+
+	<!-- Widget setup: fires once if no v3 userdata.json found; last in sequence -->
+	<onload condition="System.AddonIsEnabled(script.madnox.tools) + Skin.HasSetting(Madnox.Settings.Initialized) + Skin.HasSetting(Madnox.SetupDone) + [Skin.HasSetting(Madnox.StyleChosen) | $EXP[ModernAnyOn]] + !Skin.HasSetting(Madnox_Widgets_Initialized) + !String.IsEqual(Window(Home).Property(Madnox.HomeInitDone),true)">AlarmClock(MadnoxWidgetCheck,RunScript(script.madnox.tools,action=check_widgets),00:00:07,true,true)</onload>
+
+	<!-- Stamp this session so the above one-shot blocks don't re-fire on return -->
+	<!-- (2026-10-15) The 1133 Classic/Modern question moved into the setup wizard (see the First run block above). -->
+	<!-- Maintenance check (item 19): once per session, 30 s after the first Home. The script waits for idle + nothing playing,
+	     auto-cleans when due and sets the Skin settings badge; toasts only, never a modal (EZ Maintenance+ hung boots) -->
+	<onload condition="System.AddonIsEnabled(script.madnox.tools) + !String.IsEqual(Window(Home).Property(Madnox.HomeInitDone),true)">AlarmClock(MadnoxMaintCheck,RunScript(script.madnox.tools,action=maintenance,cmd=check),00:00:30,true,false)</onload>
+	<onload>SetProperty(Madnox.HomeInitDone,true,Home)</onload>
+
+	<!-- Modern home menu, Artwork accent: TMDbHelper colour of the focused item (reset on unload, like MyVideoNav) -->
+	<onload condition="[Skin.HasSetting(MainMenuModern) | Skin.HasSetting(MainMenuHub)] + String.IsEmpty(Skin.String(MainMenuModernAccent))">Skin.SetBool(TMDbHelper.EnableColors)</onload>
+	<onload condition="[Skin.HasSetting(MainMenuModern) | Skin.HasSetting(MainMenuHub)] + String.IsEmpty(Skin.String(MainMenuModernAccent))">Skin.SetString(TMDbHelper.Colors.Luminance,0.55)</onload>
+	<onload condition="[Skin.HasSetting(MainMenuModern) | Skin.HasSetting(MainMenuHub)] + String.IsEmpty(Skin.String(MainMenuModernAccent))">Skin.SetString(TMDbHelper.Colors.Saturation,0.60)</onload>
+	<onload condition="[Skin.HasSetting(MainMenuModern) | Skin.HasSetting(MainMenuHub)] + String.IsEmpty(Skin.String(MainMenuModernAccent))">SetProperty(TMDbHelper.Colors.SourceImage,Art(poster)|Art(tvshow.poster)|Art(thumb)|Art(fanart),Home)</onload>
+	<onunload condition="[Skin.HasSetting(MainMenuModern) | Skin.HasSetting(MainMenuHub)] + String.IsEmpty(Skin.String(MainMenuModernAccent))">Skin.Reset(TMDbHelper.EnableColors)</onunload>
+
+	<onunload condition="!String.IsEmpty(Window(Home).Property(skinshortcuts-build))">RunScript(script.skinshortcuts,type=buildxml)</onunload>
+	<onunload condition="!String.IsEmpty(Window(Home).Property(skinshortcuts-build))">ClearProperty(skinshortcuts-build,Home)</onunload>
+
+	<controls>
+		<!-- Backdrop -->
+		<include content="BackgroundDefault">
+			<param name="imagepath">$VAR[HomeFanartVar]</param>
+			<param name="animatedfanart">Skin.HasSetting(HomeAnimatedFanart)</param>
+		</include>
+
+		<!-- Playlist Fanart -->
+		<control type="wraplist" id="7001">
+			<visible>String.IsEqual(Container(9000).ListItem.Property(background),playlist) | String.IsEqual(Container(9000).ListItem.Property(coverBackground),fanart)</visible>
+			<include>HiddenList</include>
+			<content limit="10">$VAR[HomeBgPlaylist9000Var]</content>
+		</control>
+
+		<control type="wraplist" id="7003">
+			<visible>String.IsEqual(Container(9001).ListItem.Property(background),playlist) | String.IsEqual(Container(9001).ListItem.Property(coverBackground),fanart)</visible>
+			<include>HiddenList</include>
+			<content limit="10">$VAR[HomeBgPlaylist9001Var]</content>
+		</control>
+
+		<control type="fadelabel" id="7002">
+			<visible>String.IsEqual(Container(9000).ListItem.Property(background),playlist) | String.IsEqual(Container(9000).ListItem.Property(coverBackground),fanart)</visible>
+			<top>-2000</top>
+			<width>1</width>
+			<height>1</height>
+			<scroll>false</scroll>
+			<randomize>true</randomize>
+			<scrollout>false</scrollout>
+			<include>FadeLabelTime</include>
+			<resetonlabelchange>true</resetonlabelchange>
+
+			<!--  -->
+			<label>$INFO[Container(7001).ListItem(0).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(1).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(2).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(3).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(4).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(5).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(6).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(7).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(8).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(9).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(10).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(11).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(12).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(13).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(14).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(15).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(16).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(17).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(18).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(19).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(20).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(21).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(22).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(23).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(24).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(25).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(26).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(27).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(28).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(29).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(30).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(31).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(32).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(33).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(34).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(35).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(36).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(37).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(38).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(39).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(40).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(41).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(42).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(43).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(44).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(45).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(46).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(47).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(48).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(49).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(50).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(51).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(52).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(53).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(54).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(55).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(56).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(57).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(58).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(59).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(60).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(61).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(62).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(63).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(64).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(65).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(66).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(67).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(68).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(69).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(70).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(71).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(72).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(73).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(74).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(75).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(76).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(77).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(78).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(79).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(80).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(81).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(82).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(83).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(84).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(85).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(86).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(87).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(88).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(89).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(90).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(91).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(92).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(93).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(94).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(95).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(96).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(97).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(98).Art(fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(99).Art(fanart)]</label>
+			<!--  -->
+			<label>$INFO[Container(7001).ListItem(0).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(1).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(2).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(3).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(4).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(5).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(6).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(7).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(8).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(9).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(10).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(11).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(12).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(13).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(14).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(15).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(16).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(17).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(18).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(19).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(20).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(21).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(22).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(23).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(24).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(25).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(26).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(27).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(28).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(29).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(30).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(31).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(32).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(33).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(34).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(35).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(36).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(37).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(38).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(39).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(40).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(41).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(42).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(43).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(44).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(45).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(46).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(47).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(48).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(49).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(50).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(51).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(52).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(53).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(54).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(55).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(56).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(57).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(58).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(59).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(60).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(61).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(62).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(63).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(64).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(65).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(66).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(67).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(68).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(69).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(70).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(71).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(72).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(73).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(74).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(75).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(76).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(77).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(78).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(79).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(80).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(81).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(82).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(83).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(84).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(85).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(86).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(87).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(88).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(89).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(90).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(91).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(92).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(93).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(94).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(95).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(96).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(97).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(98).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(99).Art(tvshow.fanart)]</label>
+			<!--  -->
+			<label>$INFO[Container(7001).ListItem(0).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(1).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(2).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(3).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(4).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(5).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(6).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(7).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(8).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(9).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(10).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(11).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(12).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(13).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(14).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(15).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(16).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(17).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(18).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(19).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(20).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(21).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(22).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(23).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(24).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(25).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(26).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(27).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(28).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(29).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(30).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(31).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(32).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(33).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(34).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(35).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(36).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(37).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(38).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(39).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(40).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(41).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(42).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(43).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(44).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(45).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(46).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(47).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(48).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(49).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(50).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(51).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(52).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(53).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(54).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(55).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(56).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(57).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(58).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(59).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(60).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(61).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(62).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(63).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(64).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(65).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(66).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(67).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(68).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(69).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(70).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(71).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(72).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(73).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(74).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(75).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(76).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(77).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(78).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(79).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(80).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(81).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(82).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(83).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(84).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(85).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(86).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(87).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(88).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(89).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(90).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(91).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(92).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(93).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(94).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(95).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(96).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(97).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(98).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(99).Art(artist.fanart)]</label>
+			<!--  -->
+			<label>$INFO[Container(7001).ListItem(0).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(1).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(2).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(3).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(4).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(5).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(6).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(7).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(8).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(9).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(10).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(11).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(12).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(13).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(14).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(15).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(16).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(17).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(18).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(19).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(20).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(21).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(22).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(23).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(24).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(25).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(26).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(27).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(28).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(29).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(30).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(31).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(32).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(33).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(34).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(35).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(36).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(37).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(38).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(39).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(40).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(41).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(42).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(43).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(44).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(45).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(46).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(47).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(48).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(49).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(50).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(51).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(52).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(53).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(54).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(55).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(56).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(57).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(58).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(59).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(60).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(61).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(62).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(63).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(64).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(65).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(66).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(67).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(68).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(69).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(70).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(71).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(72).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(73).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(74).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(75).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(76).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(77).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(78).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(79).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(80).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(81).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(82).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(83).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(84).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(85).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(86).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(87).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(88).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(89).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(90).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(91).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(92).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(93).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(94).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(95).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(96).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(97).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(98).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7001).ListItem(99).Art(albumartist.fanart)]</label>
+		</control>
+
+		<control type="fadelabel" id="7004">
+			<visible>String.IsEqual(Container(9001).ListItem.Property(background),playlist) | String.IsEqual(Container(9001).ListItem.Property(coverBackground),fanart)</visible>
+			<top>-2000</top>
+			<width>1</width>
+			<height>1</height>
+			<scroll>false</scroll>
+			<randomize>true</randomize>
+			<scrollout>false</scrollout>
+			<include>FadeLabelTime</include>
+			<resetonlabelchange>true</resetonlabelchange>
+
+			<!--  -->
+			<label>$INFO[Container(7003).ListItem(0).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(1).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(2).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(3).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(4).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(5).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(6).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(7).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(8).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(9).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(10).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(11).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(12).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(13).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(14).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(15).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(16).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(17).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(18).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(19).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(20).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(21).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(22).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(23).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(24).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(25).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(26).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(27).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(28).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(29).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(30).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(31).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(32).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(33).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(34).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(35).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(36).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(37).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(38).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(39).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(40).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(41).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(42).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(43).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(44).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(45).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(46).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(47).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(48).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(49).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(50).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(51).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(52).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(53).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(54).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(55).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(56).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(57).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(58).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(59).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(60).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(61).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(62).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(63).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(64).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(65).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(66).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(67).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(68).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(69).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(70).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(71).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(72).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(73).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(74).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(75).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(76).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(77).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(78).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(79).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(80).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(81).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(82).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(83).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(84).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(85).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(86).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(87).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(88).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(89).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(90).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(91).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(92).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(93).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(94).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(95).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(96).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(97).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(98).Art(fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(99).Art(fanart)]</label>
+			<!--  -->
+			<label>$INFO[Container(7003).ListItem(0).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(1).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(2).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(3).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(4).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(5).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(6).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(7).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(8).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(9).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(10).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(11).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(12).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(13).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(14).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(15).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(16).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(17).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(18).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(19).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(20).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(21).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(22).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(23).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(24).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(25).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(26).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(27).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(28).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(29).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(30).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(31).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(32).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(33).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(34).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(35).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(36).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(37).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(38).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(39).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(40).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(41).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(42).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(43).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(44).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(45).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(46).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(47).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(48).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(49).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(50).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(51).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(52).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(53).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(54).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(55).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(56).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(57).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(58).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(59).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(60).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(61).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(62).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(63).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(64).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(65).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(66).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(67).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(68).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(69).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(70).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(71).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(72).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(73).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(74).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(75).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(76).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(77).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(78).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(79).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(80).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(81).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(82).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(83).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(84).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(85).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(86).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(87).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(88).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(89).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(90).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(91).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(92).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(93).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(94).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(95).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(96).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(97).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(98).Art(tvshow.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(99).Art(tvshow.fanart)]</label>
+			<!--  -->
+			<label>$INFO[Container(7003).ListItem(0).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(1).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(2).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(3).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(4).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(5).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(6).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(7).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(8).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(9).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(10).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(11).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(12).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(13).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(14).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(15).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(16).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(17).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(18).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(19).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(20).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(21).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(22).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(23).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(24).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(25).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(26).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(27).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(28).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(29).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(30).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(31).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(32).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(33).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(34).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(35).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(36).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(37).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(38).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(39).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(40).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(41).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(42).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(43).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(44).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(45).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(46).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(47).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(48).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(49).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(50).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(51).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(52).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(53).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(54).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(55).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(56).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(57).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(58).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(59).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(60).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(61).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(62).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(63).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(64).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(65).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(66).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(67).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(68).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(69).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(70).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(71).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(72).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(73).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(74).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(75).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(76).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(77).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(78).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(79).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(80).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(81).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(82).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(83).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(84).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(85).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(86).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(87).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(88).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(89).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(90).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(91).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(92).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(93).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(94).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(95).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(96).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(97).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(98).Art(artist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(99).Art(artist.fanart)]</label>
+			<!--  -->
+			<label>$INFO[Container(7003).ListItem(0).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(1).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(2).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(3).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(4).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(5).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(6).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(7).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(8).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(9).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(10).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(11).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(12).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(13).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(14).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(15).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(16).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(17).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(18).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(19).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(20).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(21).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(22).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(23).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(24).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(25).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(26).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(27).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(28).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(29).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(30).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(31).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(32).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(33).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(34).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(35).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(36).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(37).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(38).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(39).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(40).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(41).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(42).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(43).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(44).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(45).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(46).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(47).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(48).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(49).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(50).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(51).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(52).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(53).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(54).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(55).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(56).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(57).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(58).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(59).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(60).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(61).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(62).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(63).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(64).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(65).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(66).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(67).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(68).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(69).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(70).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(71).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(72).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(73).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(74).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(75).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(76).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(77).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(78).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(79).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(80).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(81).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(82).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(83).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(84).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(85).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(86).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(87).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(88).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(89).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(90).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(91).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(92).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(93).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(94).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(95).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(96).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(97).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(98).Art(albumartist.fanart)]</label>
+			<label>$INFO[Container(7003).ListItem(99).Art(albumartist.fanart)]</label>
+		</control>
+
+		<!-- Home -->
+		<control type="group">
+			<visible>!Window.IsActive(movieinformation) + !Window.IsActive(musicinformation) + !Window.IsActive(songinformation)</visible>
+			<include>AnimationVisibleFade</include>
+
+			<!-- Spotlight vertical menu edge shadow (2026-10-22): drawn here, before Now Playing and the widgets, so it sits
+			     behind everything it overlaps (in ModernVerticalMenu it dimmed the title, the row labels and the first poster) -->
+			<control type="image">
+				<left>340</left>
+				<width>260</width>
+				<height>1080</height>
+				<include>AnimationSlideBottomWindow</include>
+				<texture colordiffuse="B3000000">panels/kodiflix-gradient.png</texture>
+				<visible>Skin.HasSetting(MainMenuModern) + Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(MainMenuHub)</visible>
+			</control>
+
+			<!-- Now Playing -->
+			<control type="group">
+				<visible>Player.HasMedia + ![Skin.HasSetting(NowplayingHomeDisable) | Window.Next(musicplaylist) | Window.Next(visualisation)] + String.IsEmpty(Window(Videos).Property(PlayingBackgroundMedia))</visible>
+				<include>AnimationVisibleFade</include>
+				<include content="AnimationSlideBottomWindow">
+					<param name="slide">540</param>
+				</include>
+				<include content="AnimationSlideBottomVisible">
+					<param name="slide">540</param>
+				</include>
+				<include>HomeNowPlaying</include>
+			</control>
+
+			<!-- Standard Widgets (Carousel Mode) -->
+			<control type="group" id="90010">
+				<visible>!Skin.HasSetting(SystemWidget.GridMode) + !Skin.HasSetting(widgethide) + !Skin.HasSetting(MainMenuHub)</visible>
+				<include content="AnimationSlideBottomWindow">
+					<param name="slide">540</param>
+				</include>
+
+				<!-- 0. Now playing: tall rows step down so the title stays below the top bar (generated, Includes_HomeRowFit.xml). -->
+				<!--    Must stay BEFORE the zoom below: Kodi applies later animations first, so this slide is in screen units. -->
+				<include>HomeNowPlayingRowFit</include>
+				<!-- 1. Horizontal Mode: Scales down to 65% and centers perfectly in the gap when media plays -->
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + !Skin.HasSetting(MainMenuVertical)] + $EXP[MotionFull]">
+					<effect type="zoom" end="90" center="auto" time="300" easing="out" tween="sine" />
+					<effect type="slide" start="0,0" end="0,-430" time="300" easing="out" tween="sine" />
+				</animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + !Skin.HasSetting(MainMenuVertical)] + $EXP[MotionReduced]"><effect type="zoom" end="90" center="auto" easing="out" tween="sine" time="1" /><effect type="slide" start="0,0" end="0,-430" easing="out" tween="sine" time="1" /></animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + !Skin.HasSetting(MainMenuVertical)] + $EXP[MotionStill]"><effect type="zoom" end="90" center="auto" easing="out" tween="sine" time="1" /><effect type="slide" start="0,0" end="0,-430" easing="out" tween="sine" time="1" /></animation>
+
+				<!-- 2. Vertical Mode BASE (InfoBar at Bottom): Right 320, Down 190 -->
+				<animation effect="slide" end="320,95" time="0" condition="Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(InfoBarTop)">Conditional</animation>
+
+				<!-- 2. Vertical Mode BASE (InfoBar at Top): Right 320, Down 230 -->
+				<animation effect="slide" end="320,110" time="0" condition="Skin.HasSetting(MainMenuVertical) + Skin.HasSetting(InfoBarTop)">Conditional</animation>
+
+				<!-- 3. Vertical Mode MEDIA: Stays at the bottom (0,0 relative to base) when media plays -->
+				<animation effect="slide" start="0,0" end="0,0" time="300" easing="out" tween="sine" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + Skin.HasSetting(MainMenuVertical)] + $EXP[MotionFull]">Conditional</animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + Skin.HasSetting(MainMenuVertical)] + $EXP[MotionReduced]"><effect type="slide" start="0,0" end="0,0" easing="out" tween="sine" time="1" /></animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + Skin.HasSetting(MainMenuVertical)] + $EXP[MotionStill]"><effect type="slide" start="0,0" end="0,0" easing="out" tween="sine" time="1" /></animation>
+
+				<!-- Widget info overlay: rendered BEFORE the panels so its gradient glow sits   -->
+				<!-- behind the poster art. The text group positions at the top of the screen    -->
+				<!-- and doesn't overlap the panels, so draw order doesn't affect readability.   -->
+				<!-- One instance covers all slots — $INFO[ListItem.*] follows the focused panel.-->
+				<include content="WidgetInfo">
+					<param name="label">$VAR[ActiveWidgetLabelVar]</param>
+					<param name="infoposition">490</param>
+					<param name="infovisible">true</param>
+					<param name="visible">true</param>
+				</include>
+
+				<include>skinshortcuts-template-widget1</include>
+				<include condition="Skin.HasSetting(KidsMode)">KidsWidgetRows</include>
+				<include>skinshortcuts-template-widget2</include>
+				<include>skinshortcuts-template-widget3</include>
+				<include>skinshortcuts-template-widget4</include>
+				<include>skinshortcuts-template-widget5</include>
+				<include>skinshortcuts-template-widget6</include>
+				<include>skinshortcuts-template-widget7</include>
+				<include>skinshortcuts-template-widget8</include>
+				<include>skinshortcuts-template-widget9</include>
+				<include>skinshortcuts-template-widget10</include>
+				<include>skinshortcuts-template-widget11</include>
+				<include>skinshortcuts-template-widget12</include>
+				<include>skinshortcuts-template-widget13</include>
+				<include>skinshortcuts-template-widget14</include>
+				<include>skinshortcuts-template-widget15</include>
+				<include>skinshortcuts-template-widget16</include>
+				<include>skinshortcuts-template-widget17</include>
+				<include>skinshortcuts-template-widget18</include>
+				<include>skinshortcuts-template-widget19</include>
+				<include>skinshortcuts-template-widget20</include>
+				<!-- NOTE: System and weather widgets are now per-item panels (Omega-faithful) included  -->
+				<!-- via widget1-20 above. No standalone build="true" panel includes needed here.    -->
+			</control>
+
+			<!-- Chevron button: top=40/right=30 in WidgetNextButton places this at the        -->
+			<!-- top-right corner of the screen. Stays outside 90010 so SetFocus(90010)     -->
+			<!-- in onclick correctly restores the last-focused carousel panel.             -->
+			<control type="button" id="1607">
+				<include>WidgetNextButton</include>
+				<visible>!Skin.HasSetting(MainMenuHub)</visible>
+			</control>
+
+			<!-- New Grid Widgets -->
+
+			<!-- Hidden Lists: one per slot, outside the grouplist so HiddenList offscreen -->
+			<!-- positioning is respected and these cannot intercept mouse wheel events    -->
+			<!-- These populate Container(98N) which GridSlotNIcon variables read from     -->
+			<control type="list" id="981">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.1)]">$VAR[GridHiddenListPath_1]</content>
+			</control>
+			<control type="list" id="982">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.2)]">$VAR[GridHiddenListPath_2]</content>
+			</control>
+			<control type="list" id="983">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.3)]">$VAR[GridHiddenListPath_3]</content>
+			</control>
+			<control type="list" id="984">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.4)]">$VAR[GridHiddenListPath_4]</content>
+			</control>
+			<control type="list" id="985">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.5)]">$VAR[GridHiddenListPath_5]</content>
+			</control>
+			<control type="list" id="986">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.6)]">$VAR[GridHiddenListPath_6]</content>
+			</control>
+			<control type="list" id="987">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.7)]">$VAR[GridHiddenListPath_7]</content>
+			</control>
+			<control type="list" id="988">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.8)]">$VAR[GridHiddenListPath_8]</content>
+			</control>
+			<control type="list" id="989">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.9)]">$VAR[GridHiddenListPath_9]</content>
+			</control>
+			<control type="list" id="9810">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.10)]">$VAR[GridHiddenListPath_10]</content>
+			</control>
+			<control type="list" id="9811">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.11)]">$VAR[GridHiddenListPath_11]</content>
+			</control>
+			<control type="list" id="9812">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.12)]">$VAR[GridHiddenListPath_12]</content>
+			</control>
+			<control type="list" id="9813">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.13)]">$VAR[GridHiddenListPath_13]</content>
+			</control>
+			<control type="list" id="9814">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.14)]">$VAR[GridHiddenListPath_14]</content>
+			</control>
+			<control type="list" id="9815">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.15)]">$VAR[GridHiddenListPath_15]</content>
+			</control>
+			<control type="list" id="9816">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.16)]">$VAR[GridHiddenListPath_16]</content>
+			</control>
+			<control type="list" id="9817">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.17)]">$VAR[GridHiddenListPath_17]</content>
+			</control>
+			<control type="list" id="9818">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.18)]">$VAR[GridHiddenListPath_18]</content>
+			</control>
+			<control type="list" id="9819">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.19)]">$VAR[GridHiddenListPath_19]</content>
+			</control>
+			<control type="list" id="9820">
+				<visible>true</visible>
+				<include>HiddenList</include>
+				<content limit="1" target="$INFO[Container(9000).ListItem.Property(widgetTarget.20)]">$VAR[GridHiddenListPath_20]</content>
+			</control>
+
+			<control type="grouplist" id="9900">
+				<visible>Skin.HasSetting(SystemWidget.GridMode) + !Skin.HasSetting(widgethide) + !Skin.HasSetting(MainMenuHub)</visible>
+				<!-- cmb -->
+				<!-- 1. Horizontal Mode: Scales down to 80% and centers perfectly in the gap when media plays -->
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + !Skin.HasSetting(MainMenuVertical)] + $EXP[MotionFull]">
+					<effect type="zoom" end="80" center="auto" time="300" easing="out" tween="sine" />
+					<effect type="slide" start="0,0" end="0,-520" time="300" easing="out" tween="sine" />
+				</animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + !Skin.HasSetting(MainMenuVertical)] + $EXP[MotionReduced]"><effect type="zoom" end="80" center="auto" easing="out" tween="sine" time="1" /><effect type="slide" start="0,0" end="0,-520" easing="out" tween="sine" time="1" /></animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + !Skin.HasSetting(MainMenuVertical)] + $EXP[MotionStill]"><effect type="zoom" end="80" center="auto" easing="out" tween="sine" time="1" /><effect type="slide" start="0,0" end="0,-520" easing="out" tween="sine" time="1" /></animation>
+
+				<!-- 2. Vertical Mode BASE (InfoBar at Bottom): Right 320, Down 190 -->
+				<animation effect="slide" end="320,240" time="0" condition="Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(InfoBarTop)">Conditional</animation>
+
+				<!-- 2. Vertical Mode BASE (InfoBar at Top): Right 320, Down 230 -->
+				<animation effect="slide" end="320,285" time="0" condition="Skin.HasSetting(MainMenuVertical) + Skin.HasSetting(InfoBarTop)">Conditional</animation>
+
+				<!-- 3. Vertical Mode MEDIA: Stays at the bottom (0,0 relative to base) when media plays -->
+				<animation effect="slide" start="0,0" end="0,0" time="300" easing="out" tween="sine" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + Skin.HasSetting(MainMenuVertical)] + $EXP[MotionFull]">Conditional</animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + Skin.HasSetting(MainMenuVertical)] + $EXP[MotionReduced]"><effect type="slide" start="0,0" end="0,0" easing="out" tween="sine" time="1" /></animation>
+				<animation type="Conditional" condition="[Player.HasMedia + !Skin.HasSetting(NowplayingHomeDisable) + Skin.HasSetting(MainMenuVertical)] + $EXP[MotionStill]"><effect type="slide" start="0,0" end="0,0" easing="out" tween="sine" time="1" /></animation>
+
+				<!-- Horizontal Mode (InfoBar at Top): Shift Grid Down -->
+				<animation effect="slide" end="0,40" time="0" condition="[$EXP[HomeInfoBarTop]] + !Skin.HasSetting(MainMenuVertical)">Conditional</animation>
+
+				<include content="AnimationSlideBottomWindow">
+					<param name="slide">540</param>
+				</include>
+
+				<include content="AnimationSlideBottomWindow">
+					<param name="slide">540</param>
+				</include>
+
+				<left>30</left>
+				<bottom>285</bottom>
+				<!-- Added 30px to both to fix 1-6 medium selection issue -->
+				<include content="MenuModeWidth" condition="Skin.HasSetting(MainMenuVertical)"><param name="width" value="1880" /></include>
+				<include content="MenuModeWidth" condition="!Skin.HasSetting(MainMenuVertical)"><param name="width" value="1930" /></include>
+				<height>470</height>
+				<itemgap>0</itemgap>
+				<orientation>horizontal</orientation>
+				<align>left</align>
+				<aligny>bottom</aligny>
+				<scrolltime>200</scrolltime>
+
+				<!-- Tells the widgets that UP goes to the intermediary 9014 (Ghostbuster) in Vertical Mode -->
+				<onup condition="Skin.HasSetting(MainMenuVertical)">9014</onup>
+
+				<!-- Fix for Navigation Escapes -->
+				<ondown condition="!Skin.HasSetting(MainMenuVertical)">9000</ondown>
+
+				<!-- EXPLICIT LEFT ESCAPES: Prevents getting trapped in the Grid -->
+				<onleft condition="Skin.HasSetting(MainMenuVertical) + String.IsEqual(Window(Home).Property(VertSubOpen),true)">9001</onleft>
+				<onleft condition="Skin.HasSetting(MainMenuVertical) + !String.IsEqual(Window(Home).Property(VertSubOpen),true)">9000</onleft>
+
+				<onback condition="Skin.HasSetting(MainMenuVertical) + String.IsEqual(Window(Home).Property(VertSubOpen),true)">9001</onback>
+				<onback condition="Skin.HasSetting(MainMenuVertical) + !String.IsEqual(Window(Home).Property(VertSubOpen),true)">9000</onback>
+
+				<!-- Slot 1 -->
+				<!-- Slot 1 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.1)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.1),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9901" />
+							<param name="slotnum" value="1" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.1)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.1),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.1),true)" />
+							<param name="labelvar" value="GridSlot1Label" />
+							<param name="iconvar" value="GridSlot1Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 1 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.1)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.1),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.1),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9901" />
+							<param name="slotnum" value="1" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.1)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.1),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.1),true)" />
+							<param name="labelvar" value="GridSlot1Label" />
+							<param name="iconvar" value="GridSlot1Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 1 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.1)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.1),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9901" />
+							<param name="slotnum" value="1" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.1)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.1),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.1),true)" />
+							<param name="labelvar" value="GridSlot1Label" />
+							<param name="iconvar" value="GridSlot1Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 2 -->
+				<!-- Slot 2 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.2)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.2),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9902" />
+							<param name="slotnum" value="2" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.2)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.2),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.2),true)" />
+							<param name="labelvar" value="GridSlot2Label" />
+							<param name="iconvar" value="GridSlot2Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 2 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.2)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.2),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.2),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9902" />
+							<param name="slotnum" value="2" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.2)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.2),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.2),true)" />
+							<param name="labelvar" value="GridSlot2Label" />
+							<param name="iconvar" value="GridSlot2Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 2 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.2)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.2),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9902" />
+							<param name="slotnum" value="2" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.2)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.2),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.2),true)" />
+							<param name="labelvar" value="GridSlot2Label" />
+							<param name="iconvar" value="GridSlot2Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 3 -->
+				<!-- Slot 3 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.3)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.3),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9903" />
+							<param name="slotnum" value="3" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.3)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.3),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.3),true)" />
+							<param name="labelvar" value="GridSlot3Label" />
+							<param name="iconvar" value="GridSlot3Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 3 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.3)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.3),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.3),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9903" />
+							<param name="slotnum" value="3" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.3)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.3),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.3),true)" />
+							<param name="labelvar" value="GridSlot3Label" />
+							<param name="iconvar" value="GridSlot3Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 3 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.3)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.3),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9903" />
+							<param name="slotnum" value="3" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.3)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.3),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.3),true)" />
+							<param name="labelvar" value="GridSlot3Label" />
+							<param name="iconvar" value="GridSlot3Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 4 -->
+				<!-- Slot 4 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.4)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.4),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9904" />
+							<param name="slotnum" value="4" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.4)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.4),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.4),true)" />
+							<param name="labelvar" value="GridSlot4Label" />
+							<param name="iconvar" value="GridSlot4Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 4 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.4)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.4),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.4),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9904" />
+							<param name="slotnum" value="4" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.4)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.4),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.4),true)" />
+							<param name="labelvar" value="GridSlot4Label" />
+							<param name="iconvar" value="GridSlot4Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 4 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.4)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.4),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9904" />
+							<param name="slotnum" value="4" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.4)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.4),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.4),true)" />
+							<param name="labelvar" value="GridSlot4Label" />
+							<param name="iconvar" value="GridSlot4Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 5 -->
+				<!-- Slot 5 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.5)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.5),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9905" />
+							<param name="slotnum" value="5" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.5)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.5),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.5),true)" />
+							<param name="labelvar" value="GridSlot5Label" />
+							<param name="iconvar" value="GridSlot5Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 5 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.5)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.5),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.5),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9905" />
+							<param name="slotnum" value="5" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.5)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.5),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.5),true)" />
+							<param name="labelvar" value="GridSlot5Label" />
+							<param name="iconvar" value="GridSlot5Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 5 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.5)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.5),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9905" />
+							<param name="slotnum" value="5" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.5)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.5),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.5),true)" />
+							<param name="labelvar" value="GridSlot5Label" />
+							<param name="iconvar" value="GridSlot5Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 6 -->
+				<!-- Slot 6 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.6)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.6),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9906" />
+							<param name="slotnum" value="6" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.6)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.6),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.6),true)" />
+							<param name="labelvar" value="GridSlot6Label" />
+							<param name="iconvar" value="GridSlot6Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 6 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.6)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.6),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.6),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9906" />
+							<param name="slotnum" value="6" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.6)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.6),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.6),true)" />
+							<param name="labelvar" value="GridSlot6Label" />
+							<param name="iconvar" value="GridSlot6Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 6 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.6)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.6),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9906" />
+							<param name="slotnum" value="6" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.6)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.6),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.6),true)" />
+							<param name="labelvar" value="GridSlot6Label" />
+							<param name="iconvar" value="GridSlot6Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 7 -->
+				<!-- Slot 7 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.7)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.7),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9907" />
+							<param name="slotnum" value="7" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.7)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.7),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.7),true)" />
+							<param name="labelvar" value="GridSlot7Label" />
+							<param name="iconvar" value="GridSlot7Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 7 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.7)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.7),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.7),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9907" />
+							<param name="slotnum" value="7" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.7)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.7),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.7),true)" />
+							<param name="labelvar" value="GridSlot7Label" />
+							<param name="iconvar" value="GridSlot7Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 7 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.7)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.7),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9907" />
+							<param name="slotnum" value="7" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.7)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.7),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.7),true)" />
+							<param name="labelvar" value="GridSlot7Label" />
+							<param name="iconvar" value="GridSlot7Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 8 -->
+				<!-- Slot 8 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.8)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.8),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9908" />
+							<param name="slotnum" value="8" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.8)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.8),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.8),true)" />
+							<param name="labelvar" value="GridSlot8Label" />
+							<param name="iconvar" value="GridSlot8Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 8 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.8)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.8),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.8),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9908" />
+							<param name="slotnum" value="8" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.8)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.8),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.8),true)" />
+							<param name="labelvar" value="GridSlot8Label" />
+							<param name="iconvar" value="GridSlot8Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 8 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.8)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.8),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9908" />
+							<param name="slotnum" value="8" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.8)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.8),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.8),true)" />
+							<param name="labelvar" value="GridSlot8Label" />
+							<param name="iconvar" value="GridSlot8Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 9 -->
+				<!-- Slot 9 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.9)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.9),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9909" />
+							<param name="slotnum" value="9" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.9)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.9),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.9),true)" />
+							<param name="labelvar" value="GridSlot9Label" />
+							<param name="iconvar" value="GridSlot9Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 9 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.9)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.9),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.9),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9909" />
+							<param name="slotnum" value="9" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.9)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.9),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.9),true)" />
+							<param name="labelvar" value="GridSlot9Label" />
+							<param name="iconvar" value="GridSlot9Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 9 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.9)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.9),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9909" />
+							<param name="slotnum" value="9" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.9)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.9),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.9),true)" />
+							<param name="labelvar" value="GridSlot9Label" />
+							<param name="iconvar" value="GridSlot9Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 10 -->
+				<!-- Slot 10 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.10)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.10),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9910" />
+							<param name="slotnum" value="10" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.10)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.10),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.10),true)" />
+							<param name="labelvar" value="GridSlot10Label" />
+							<param name="iconvar" value="GridSlot10Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 10 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.10)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.10),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.10),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9910" />
+							<param name="slotnum" value="10" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.10)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.10),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.10),true)" />
+							<param name="labelvar" value="GridSlot10Label" />
+							<param name="iconvar" value="GridSlot10Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 10 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.10)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.10),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9910" />
+							<param name="slotnum" value="10" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.10)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.10),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.10),true)" />
+							<param name="labelvar" value="GridSlot10Label" />
+							<param name="iconvar" value="GridSlot10Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 11 -->
+				<!-- Slot 11 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.11)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.11),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9911" />
+							<param name="slotnum" value="11" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.11)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.11),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.11),true)" />
+							<param name="labelvar" value="GridSlot11Label" />
+							<param name="iconvar" value="GridSlot11Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 11 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.11)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.11),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.11),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9911" />
+							<param name="slotnum" value="11" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.11)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.11),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.11),true)" />
+							<param name="labelvar" value="GridSlot11Label" />
+							<param name="iconvar" value="GridSlot11Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 11 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.11)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.11),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9911" />
+							<param name="slotnum" value="11" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.11)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.11),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.11),true)" />
+							<param name="labelvar" value="GridSlot11Label" />
+							<param name="iconvar" value="GridSlot11Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 12 -->
+				<!-- Slot 12 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.12)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.12),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9912" />
+							<param name="slotnum" value="12" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.12)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.12),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.12),true)" />
+							<param name="labelvar" value="GridSlot12Label" />
+							<param name="iconvar" value="GridSlot12Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 12 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.12)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.12),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.12),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9912" />
+							<param name="slotnum" value="12" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.12)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.12),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.12),true)" />
+							<param name="labelvar" value="GridSlot12Label" />
+							<param name="iconvar" value="GridSlot12Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 12 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.12)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.12),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9912" />
+							<param name="slotnum" value="12" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.12)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.12),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.12),true)" />
+							<param name="labelvar" value="GridSlot12Label" />
+							<param name="iconvar" value="GridSlot12Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 13 -->
+				<!-- Slot 13 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.13)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.13),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9913" />
+							<param name="slotnum" value="13" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.13)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.13),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.13),true)" />
+							<param name="labelvar" value="GridSlot13Label" />
+							<param name="iconvar" value="GridSlot13Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 13 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.13)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.13),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.13),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9913" />
+							<param name="slotnum" value="13" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.13)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.13),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.13),true)" />
+							<param name="labelvar" value="GridSlot13Label" />
+							<param name="iconvar" value="GridSlot13Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 13 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.13)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.13),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9913" />
+							<param name="slotnum" value="13" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.13)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.13),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.13),true)" />
+							<param name="labelvar" value="GridSlot13Label" />
+							<param name="iconvar" value="GridSlot13Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 14 -->
+				<!-- Slot 14 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.14)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.14),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9914" />
+							<param name="slotnum" value="14" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.14)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.14),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.14),true)" />
+							<param name="labelvar" value="GridSlot14Label" />
+							<param name="iconvar" value="GridSlot14Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 14 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.14)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.14),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.14),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9914" />
+							<param name="slotnum" value="14" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.14)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.14),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.14),true)" />
+							<param name="labelvar" value="GridSlot14Label" />
+							<param name="iconvar" value="GridSlot14Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 14 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.14)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.14),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9914" />
+							<param name="slotnum" value="14" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.14)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.14),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.14),true)" />
+							<param name="labelvar" value="GridSlot14Label" />
+							<param name="iconvar" value="GridSlot14Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 15 -->
+				<!-- Slot 15 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.15)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.15),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9915" />
+							<param name="slotnum" value="15" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.15)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.15),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.15),true)" />
+							<param name="labelvar" value="GridSlot15Label" />
+							<param name="iconvar" value="GridSlot15Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 15 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.15)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.15),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.15),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9915" />
+							<param name="slotnum" value="15" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.15)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.15),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.15),true)" />
+							<param name="labelvar" value="GridSlot15Label" />
+							<param name="iconvar" value="GridSlot15Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 15 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.15)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.15),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9915" />
+							<param name="slotnum" value="15" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.15)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.15),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.15),true)" />
+							<param name="labelvar" value="GridSlot15Label" />
+							<param name="iconvar" value="GridSlot15Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 16 -->
+				<!-- Slot 16 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.16)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.16),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9916" />
+							<param name="slotnum" value="16" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.16)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.16),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.16),true)" />
+							<param name="labelvar" value="GridSlot16Label" />
+							<param name="iconvar" value="GridSlot16Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 16 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.16)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.16),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.16),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9916" />
+							<param name="slotnum" value="16" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.16)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.16),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.16),true)" />
+							<param name="labelvar" value="GridSlot16Label" />
+							<param name="iconvar" value="GridSlot16Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 16 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.16)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.16),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9916" />
+							<param name="slotnum" value="16" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.16)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.16),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.16),true)" />
+							<param name="labelvar" value="GridSlot16Label" />
+							<param name="iconvar" value="GridSlot16Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 17 -->
+				<!-- Slot 17 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.17)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.17),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9917" />
+							<param name="slotnum" value="17" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.17)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.17),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.17),true)" />
+							<param name="labelvar" value="GridSlot17Label" />
+							<param name="iconvar" value="GridSlot17Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 17 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.17)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.17),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.17),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9917" />
+							<param name="slotnum" value="17" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.17)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.17),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.17),true)" />
+							<param name="labelvar" value="GridSlot17Label" />
+							<param name="iconvar" value="GridSlot17Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 17 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.17)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.17),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9917" />
+							<param name="slotnum" value="17" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.17)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.17),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.17),true)" />
+							<param name="labelvar" value="GridSlot17Label" />
+							<param name="iconvar" value="GridSlot17Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 18 -->
+				<!-- Slot 18 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.18)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.18),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9918" />
+							<param name="slotnum" value="18" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.18)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.18),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.18),true)" />
+							<param name="labelvar" value="GridSlot18Label" />
+							<param name="iconvar" value="GridSlot18Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 18 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.18)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.18),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.18),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9918" />
+							<param name="slotnum" value="18" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.18)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.18),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.18),true)" />
+							<param name="labelvar" value="GridSlot18Label" />
+							<param name="iconvar" value="GridSlot18Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 18 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.18)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.18),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9918" />
+							<param name="slotnum" value="18" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.18)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.18),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.18),true)" />
+							<param name="labelvar" value="GridSlot18Label" />
+							<param name="iconvar" value="GridSlot18Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 19 -->
+				<!-- Slot 19 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.19)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.19),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9919" />
+							<param name="slotnum" value="19" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.19)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.19),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.19),true)" />
+							<param name="labelvar" value="GridSlot19Label" />
+							<param name="iconvar" value="GridSlot19Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 19 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.19)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.19),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.19),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9919" />
+							<param name="slotnum" value="19" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.19)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.19),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.19),true)" />
+							<param name="labelvar" value="GridSlot19Label" />
+							<param name="iconvar" value="GridSlot19Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 19 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.19)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.19),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9919" />
+							<param name="slotnum" value="19" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.19)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.19),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.19),true)" />
+							<param name="labelvar" value="GridSlot19Label" />
+							<param name="iconvar" value="GridSlot19Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 20 -->
+				<!-- Slot 20 — large -->
+				<control type="group">
+					<width>420</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.20)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.20),big)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>420</width>
+						<height>470</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9920" />
+							<param name="slotnum" value="20" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.20)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.20),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.20),true)" />
+							<param name="labelvar" value="GridSlot20Label" />
+							<param name="iconvar" value="GridSlot20Icon" />
+							<param name="btnwidth" value="420" />
+							<param name="btnheight" value="470" />
+							<param name="imgsize" value="420" />
+							<param name="titlewidth" value="400" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 20 — medium -->
+				<control type="group">
+					<width>310</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.20)) + ![String.IsEqual(Container(9000).ListItem.Property(widgetStyle.20),big) | String.IsEqual(Container(9000).ListItem.Property(widgetStyle.20),small)]</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>310</width>
+						<height>360</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9920" />
+							<param name="slotnum" value="20" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.20)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.20),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.20),true)" />
+							<param name="labelvar" value="GridSlot20Label" />
+							<param name="iconvar" value="GridSlot20Icon" />
+							<param name="btnwidth" value="310" />
+							<param name="btnheight" value="360" />
+							<param name="imgsize" value="310" />
+							<param name="titlewidth" value="290" />
+						</include>
+					</control>
+				</control>
+				<!-- Slot 20 — small -->
+				<control type="group">
+					<width>220</width>
+					<height>470</height>
+					<visible>!String.IsEmpty(Container(9000).ListItem.Property(widgetLabel.20)) + String.IsEqual(Container(9000).ListItem.Property(widgetStyle.20),small)</visible>
+					<control type="group">
+						<bottom>0</bottom>
+						<width>220</width>
+						<height>270</height>
+						<include content="SystemGridButton">
+							<param name="id" value="9920" />
+							<param name="slotnum" value="20" />
+							<param name="title" value="$INFO[Container(9000).ListItem.Property(widgetLabel.20)]" />
+							<param name="titlevisible" value="!String.IsEqual(Container(9000).ListItem.Property(widgetLabel.20),false)" />
+							<param name="sublabelvisible" value="String.IsEqual(Container(9000).ListItem.Property(widgetLabel.20),true)" />
+							<param name="labelvar" value="GridSlot20Label" />
+							<param name="iconvar" value="GridSlot20Icon" />
+							<param name="btnwidth" value="220" />
+							<param name="btnheight" value="270" />
+							<param name="imgsize" value="220" />
+							<param name="titlewidth" value="200" />
+						</include>
+					</control>
+				</control>
+			</control>
+
+			<!-- Menu -->
+			<!-- Kids mode counts as "fixed list": its 4 items would repeat in a wrapping menu (2026-11-10) -->
+			<!-- Horizontal menu (default) — hidden when vertical mode is active -->
+			<include condition="![Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + !Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)">MainMenu</include>
+			<include condition="[Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + !Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)" content="MainMenu">
+				<param name="listtype">fixedlist</param>
+			</include>
+			<!-- Vertical sidebar menu — activated by Skin.HasSetting(MainMenuVertical)    -->
+			<!-- Always uses fixedlist: a vertical menu that wraps makes no sense         -->
+			<include condition="![Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)" content="VerticalMenu">
+				<param name="listtype">wraplist</param>
+			</include>
+			<include condition="[Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + Skin.HasSetting(MainMenuVertical) + !Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)" content="VerticalMenu">
+				<param name="listtype">fixedlist</param>
+			</include>
+			<!-- Hub Home (third style, Includes_HomeHub.xml): replaces every menu above while on -->
+			<include condition="Skin.HasSetting(MainMenuHub)">HubHomeMenu</include>
+			<!-- Modern (Spotlight) menus: Includes_HomeModern.xml -->
+			<include condition="![Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + !Skin.HasSetting(MainMenuVertical) + Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)">ModernMainMenu</include>
+			<include condition="[Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + !Skin.HasSetting(MainMenuVertical) + Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)" content="ModernMainMenu">
+				<param name="listtype">fixedlist</param>
+			</include>
+			<include condition="![Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + Skin.HasSetting(MainMenuVertical) + Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)" content="ModernVerticalMenu">
+				<param name="listtype">wraplist</param>
+			</include>
+			<include condition="[Skin.HasSetting(MainMenuFixedList) | Skin.HasSetting(KidsMode)] + Skin.HasSetting(MainMenuVertical) + Skin.HasSetting(MainMenuModern) + !Skin.HasSetting(MainMenuHub)" content="ModernVerticalMenu">
+				<param name="listtype">fixedlist</param>
+			</include>
+
+			<!-- System/Time Bar And Shortcuts -->
+			<include>InfoTimeBar</include>
+
+			<!-- RSS -->
+			<include>RSSShortcuts</include>
+
+			<!-- PVR Widget -->
+			<include>PVRWidget</include>
+		</control>
+
+		<!-- Media Menu -->
+		<!-- Horizontal mode: slides in from left (default behaviour, unchanged) -->
+		<include condition="!Skin.HasSetting(MainMenuVertical)" content="MediaMenu">
+			<param name="visible">!Skin.HasSetting(KioskDisableHomeSettings)</param>
+			<param name="contentvisible">true</param>
+			<param name="commontopvisible">false</param>
+			<param name="content">MediaMenuHome</param>
+			<param name="navigationid">9000</param>
+		</include>
+		<!-- Vertical mode: slides in from right (left edge occupied by sidebar) -->
+		<include condition="Skin.HasSetting(MainMenuVertical)" content="MediaMenuRight">
+			<param name="visible">!Skin.HasSetting(KioskDisableHomeSettings)</param>
+			<param name="contentvisible">true</param>
+			<param name="commontopvisible">false</param>
+			<param name="content">MediaMenuHome</param>
+			<!-- Return through 9011 (clears VertSubOpen/VertShortcutOpen) so backing out collapses the chain -->
+			<param name="navigationid">9011</param>
+		</include>
+		<!-- Weather fetch trigger: Kodi only fetches weather when a visible control reads a Weather.* label; every other
+		     weather control waits on Window(Weather).Property(...), which stays empty until the first fetch. Off-screen, 1px. -->
+		<control type="label">
+			<left>-100</left>
+			<top>-100</top>
+			<width>1</width>
+			<height>1</height>
+			<font>Font22_Reg</font>
+			<textcolor>00FFFFFF</textcolor>
+			<label>$INFO[Weather.Temperature]</label>
+		</control>
+	</controls>
+</window>

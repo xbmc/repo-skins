@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<window type="window" id="1103">
+	<onload condition="System.AddonIsEnabled(plugin.video.themoviedb.helper) + Skin.HasSetting(VideoBlurEnabled)">SetProperty(TMDbHelper.Blur.SourceImage,Art(fanart)|Art(tvshow.fanart)|Art(landscape)|Art(thumb)|Icon,Home)</onload>
+	<onload condition="System.AddonIsEnabled(plugin.video.themoviedb.helper) + Skin.HasSetting(VideoBlurEnabled)">SetProperty(TMDbHelper.Blur.Fallback,special://home/addons/resource.images.skin.madnox/resources/backgrounds/default_livecases.jpg,Home)</onload>
+	<!-- 2026-10-28 TMDb widget gate: TMDb Helper widget paths start with this property (shortcuts/templates.xml
+	     vWidgetPathContent), so they stay dead until tmdb_widget_gate sees the add-on up; stops Kodi's
+	     "Add-on required" prompt when TMDb Helper auto-updates during boot -->
+	<onload condition="System.AddonIsEnabled(script.skin.madnox)">SetProperty(Madnox.TMDbWait,madnox-wait/,home)</onload>
+	<onload condition="System.AddonIsEnabled(script.skin.madnox)">RunScript(script.skin.madnox,action=tmdb_widget_gate)</onload>
+	<!-- 2026-10-20 failsafe: the hand-off to Home only fires from button 10's onfocus. If an add-on service pops a
+	     dialog/busy spinner while this window loads, the dialog takes focus, button 10 never gets it and boot sat
+	     here until a click. This alarm runs from the message queue and leaves regardless; onunload cancels it. -->
+	<onload>AlarmClock(StartupFailsafe,ReplaceWindow($INFO[System.StartupWindow]),00:00:04,true,false)</onload>
+
+	<onunload>CancelAlarm(StartupFailsafe,true)</onunload>
+	<onunload>ClearProperty(TMDbHelper.Blur.SourceImage,Home)</onunload>
+	<onunload>ClearProperty(TMDbHelper.Blur.Fallback,Home)</onunload>
+	<defaultcontrol always="true">10</defaultcontrol>
+	<animation effect="fade" delay="1000" time="480" condition="$EXP[MotionNotStill]">WindowOpen</animation>
+	<animation effect="fade" time="480" condition="$EXP[MotionNotStill]">WindowClose</animation>
+	<include>onunload_SkinSettings</include>
+	<controls>
+		<control type="button" id="10">
+			<include>FullScreenDimensions</include>
+			<texturefocus />
+			<texturenofocus />
+			<onup>ReplaceWindow($INFO[System.StartupWindow])</onup>
+			<ondown>ReplaceWindow($INFO[System.StartupWindow])</ondown>
+			<onleft>ReplaceWindow($INFO[System.StartupWindow])</onleft>
+			<onright>ReplaceWindow($INFO[System.StartupWindow])</onright>
+			<onclick>ReplaceWindow($INFO[System.StartupWindow])</onclick>
+			<onfocus>ReplaceWindow($INFO[System.StartupWindow])</onfocus>
+			<animation effect="fade" start="100" end="0" time="6000" condition="$EXP[MotionNotStill]">Focus</animation>
+			<animation type="Focus" condition="$EXP[MotionStill]"><effect type="fade" start="100" end="0" time="1" /></animation>
+		</control>
+		<control type="image">
+			<centerleft>50%</centerleft>
+			<centertop>50%</centertop>
+			<aspectratio>keep</aspectratio>
+			<texture>$VAR[StartUpLogoSizeVar]</texture>
+
+			<!-- Master Visibility Switch -->
+			<!-- Only show this entire control if 'startuplogoshowonstart' is enabled. -->
+			<!-- If this is false, the skin engine ignores everything else inside. -->
+			<visible>Skin.HasSetting(startuplogoshowonstart)</visible>
+
+			<!-- Conditional Sizing (This Part Only Runs If The Control Is Visible) -->
+			<!-- IF 'startuplogolargesizeonstart' is enabled, use the LARGE dimensions. -->
+			<include content="StartUpLogoWidthLargeVar" condition="Skin.HasSetting(startuplogolargesizeonstart)" />
+			<include content="StartUpLogoHeightLargeVar" condition="Skin.HasSetting(startuplogolargesizeonstart)" />
+
+			<!-- Else (If 'Startuplogolargesizeonstart' Is Not Enabled), Use The Small Dimensions. -->
+			<include content="StartUpLogoWidthSmallVar" condition="!Skin.HasSetting(startuplogolargesizeonstart)" />
+			<include content="StartUpLogoHeightSmallVar" condition="!Skin.HasSetting(startuplogolargesizeonstart)" />
+		</control>
+		<control type="image">
+			<centerleft>50%</centerleft>
+			<top>820</top>
+			<width>100</width>
+			<height>100</height>
+			<aspectratio>keep</aspectratio>
+			<animation effect="rotate" end="-360" center="auto" time="2000" loop="true" condition="[true] + $EXP[MotionFull]">Conditional</animation>
+			<texture colordiffuse="$VAR[PanelHighlightColorVar]">panels/spinner.png</texture>
+		</control>
+	</controls>
+</window>
