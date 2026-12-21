@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<window id="1101">
+	<!-- TMDb Helper skin settings -->
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized)">Skin.SetBool(TMDbHelper.Service)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized)">Skin.SetString(TMDbHelper.MonitorContainer,7005)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized)">Skin.SetBool(TMDbHelper.DirectCallAuto)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + !String.IsEmpty(Skin.String(TMDbHelper.MonitorContainer))">Skin.Reset(TMDBHelper.MonitorContainer)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + [!System.AddonIsEnabled(plugin.video.themoviedb.helper) | !Skin.HasSetting(BlurEnabled)]">Skin.Reset(TMDbHelper.EnableBlur)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + System.AddonIsEnabled(plugin.video.themoviedb.helper) + Skin.HasSetting(BlurEnabled)">Skin.SetBool(TMDbHelper.EnableBlur)</onload>
+
+	<!-- Intro Video Logic -->
+	<!-- 2026-10-08 boot-hang fix: this window no longer starts playback. PlayMedia used to run from button 10's
+	     onfocus (SetFocus in onload), i.e. synchronously on the GUI thread in the middle of window init + a
+	     ReplaceWindow. VideoPlayer::OpenFile then waited for the renderer, which needs that same GUI thread to
+	     render a frame -> deadlock ("Not Responding", no CPU). 1108 now dispatches PlayMedia via AlarmClock. -->
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + !String.IsEmpty(Skin.String(IntroVideoSelectStartupValue))">Skin.SetBool(Madnox.IntroActive)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + !String.IsEmpty(Skin.String(IntroVideoSelectStartupValue))">ClearProperty(IntroStarted,Home)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + !String.IsEmpty(Skin.String(IntroVideoSelectStartupValue))">ReplaceWindow(1108)</onload>
+	<onload condition="Skin.HasSetting(Madnox.Settings.Initialized) + String.IsEmpty(Skin.String(IntroVideoSelectStartupValue))">ReplaceWindow(1103)</onload>
+
+	<!-- Unconditional fallback: if not initialized yet, go straight to 1103 -->
+	<onload condition="!Skin.HasSetting(Madnox.Settings.Initialized)">ReplaceWindow(1103)</onload>
+
+	<!-- (2026-10-08) The old 2s IntroEscapeHatch AlarmClock was removed: it was declared after the ReplaceWindow
+	     lines, so it got armed after this window had already unloaded (its CancelAlarm never ran) and fired
+	     ReplaceWindow(1103) on top of the playing intro. Every path above leaves this window immediately;
+	     1108 has its own failsafe. -->
+
+	<onunload>ClearProperty(TMDbHelper.Blur.SourceImage,Home)</onunload>
+	<onunload>ClearProperty(TMDbHelper.Blur.Fallback,Home)</onunload>
+
+	<animation effect="fade" delay="1000" time="480" condition="$EXP[MotionNotStill]">WindowOpen</animation>
+	<animation effect="fade" time="480" condition="$EXP[MotionNotStill]">WindowClose</animation>
+	<include>onunload_SkinSettings</include>
+
+	<controls>
+		<!-- Black background -->
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture>colors/black.png</texture>
+		</control>
+
+	</controls>
+</window>
