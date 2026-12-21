@@ -1,0 +1,765 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<includes>
+	<!-- ============================================================ -->
+	<!--  LEDGER — View 065                                           -->
+	<!--  Power-user media table: one row per item, tech columns      -->
+	<!--  Left: navigable list (id 65) with a static column header    -->
+	<!--  Right: landscape, logo, meta, plot and file details for     -->
+	<!--  the focused row                                             -->
+	<!--  Two column sets: movies/episodes/musicvideos/sets (stream   -->
+	<!--  details) and tvshows/seasons (episode counts + network)     -->
+	<!--  No trailer pop-up (not in trailer_rolling SUPPORTED_VIEWS)  -->
+	<!-- ============================================================ -->
+
+	<expression name="View65LedgerTVColumns">Container.Content(tvshows) | Container.Content(seasons)</expression>
+	<!-- Music pass (2026-10-03): third column set for artists / albums / songs -->
+	<expression name="View65LedgerMusicColumns">Container.Content(artists) | Container.Content(albums) | Container.Content(songs)</expression>
+	<!-- Songs: Kodi's label repeats the artist ("01. Artist - Title"); the Artist column already has it -->
+	<variable name="View65TitleVar">
+		<value condition="$EXP[SpoilerTitle]">$VAR[SpoilerLabelVar]</value>
+		<value condition="Container.Content(songs) + !ListItem.IsParentFolder">$INFO[ListItem.TrackNumber,,. ]$INFO[ListItem.Title]</value>
+		<value>$INFO[ListItem.Label]</value>
+	</variable>
+	<variable name="View65PanelMetaVar">
+		<value condition="Container.Content(artists) | Container.Content(albums) | Container.Content(songs)">$VAR[PackMetaVar]</value>
+		<value>$INFO[ListItem.Year]$INFO[ListItem.Duration(hh:mm),  ·  ,]$VAR[MpaaLabelVar,  ·  ,]</value>
+	</variable>
+
+	<!-- Column values. Labels only: $VAR is resolved per item in labels, not in <visible> -->
+	<variable name="View65LedgerResolutionVar">
+		<value condition="String.IsEqual(ListItem.VideoResolution,8K)">8K</value>
+		<value condition="String.IsEqual(ListItem.VideoResolution,4K)">4K</value>
+		<value condition="String.IsEqual(ListItem.VideoResolution,1080)">1080p</value>
+		<value condition="String.IsEqual(ListItem.VideoResolution,720)">720p</value>
+		<value condition="String.IsEqual(ListItem.VideoResolution,576)">576p</value>
+		<value condition="String.IsEqual(ListItem.VideoResolution,540)">540p</value>
+		<value condition="String.IsEqual(ListItem.VideoResolution,480)">480p</value>
+		<value>$INFO[ListItem.VideoResolution]</value>
+	</variable>
+
+	<!-- Stream-detail HDR type first, then the same filename tags HDRFlagVar uses -->
+	<variable name="View65LedgerHDRVar">
+		<value condition="String.IsEqual(ListItem.HdrType,dolbyvision) | String.Contains(ListItem.Filename,.DV.) | String.Contains(ListItem.Filename,DV.HDR) | String.Contains(ListItem.Filename,dolbyvision) | String.Contains(ListItem.Filename,dovi)">DV</value>
+		<value condition="String.Contains(ListItem.HdrType,hdr10plus) | String.Contains(ListItem.Filename,hdr10p) | String.Contains(ListItem.Filename,hdr10plus)">HDR10+</value>
+		<value condition="String.IsEqual(ListItem.HdrType,hdr10)">HDR10</value>
+		<value condition="String.IsEqual(ListItem.HdrType,hlg)">HLG</value>
+		<value condition="!String.IsEmpty(ListItem.HdrType)">[UPPERCASE]$INFO[ListItem.HdrType][/UPPERCASE]</value>
+		<value condition="String.Contains(ListItem.Filename,hdr)">HDR</value>
+		<value condition="!String.IsEmpty(ListItem.VideoCodec)">SDR</value>
+	</variable>
+
+	<variable name="View65LedgerVideoCodecVar">
+		<value condition="String.IsEqual(ListItem.VideoCodec,hevc) | String.IsEqual(ListItem.VideoCodec,h265) | String.IsEqual(ListItem.VideoCodec,x265)">HEVC</value>
+		<value condition="String.IsEqual(ListItem.VideoCodec,h264) | String.IsEqual(ListItem.VideoCodec,avc1) | String.IsEqual(ListItem.VideoCodec,avc)">H.264</value>
+		<value condition="String.IsEqual(ListItem.VideoCodec,vc1)">VC-1</value>
+		<value condition="String.IsEqual(ListItem.VideoCodec,mpeg2video)">MPEG-2</value>
+		<value>[UPPERCASE]$INFO[ListItem.VideoCodec][/UPPERCASE]</value>
+	</variable>
+
+	<!-- Object-audio variants first (only present if the scanner reports them) -->
+	<variable name="View65LedgerAudioCodecVar">
+		<value condition="String.Contains(ListItem.AudioCodec,truehd) + String.Contains(ListItem.AudioCodec,atmos)">TrueHD Atmos</value>
+		<value condition="String.Contains(ListItem.AudioCodec,eac3) + String.Contains(ListItem.AudioCodec,atmos)">DD+ Atmos</value>
+		<value condition="String.Contains(ListItem.AudioCodec,dtshd_ma_x)">DTS:X</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,truehd)">TrueHD</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,eac3)">DD+</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,ac3)">DD</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,dtshd_ma)">DTS-HD MA</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,dtshd_hra)">DTS-HD HRA</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,dca) | String.IsEqual(ListItem.AudioCodec,dts)">DTS</value>
+		<value condition="String.StartsWith(ListItem.AudioCodec,pcm)">PCM</value>
+		<value condition="String.IsEqual(ListItem.AudioCodec,opus)">Opus</value>
+		<value>[UPPERCASE]$INFO[ListItem.AudioCodec][/UPPERCASE]</value>
+	</variable>
+
+	<variable name="View65LedgerAudioChannelsVar">
+		<value condition="String.IsEqual(ListItem.AudioChannels,8)">7.1</value>
+		<value condition="String.IsEqual(ListItem.AudioChannels,7)">6.1</value>
+		<value condition="String.IsEqual(ListItem.AudioChannels,6)">5.1</value>
+		<value condition="String.IsEqual(ListItem.AudioChannels,3)">2.1</value>
+		<value condition="String.IsEqual(ListItem.AudioChannels,2)">2.0</value>
+		<value condition="String.IsEqual(ListItem.AudioChannels,1)">1.0</value>
+		<value>$INFO[ListItem.AudioChannels]</value>
+	</variable>
+
+	<variable name="View65LedgerStatusVar">
+		<value condition="ListItem.IsResumable">$INFO[ListItem.PercentPlayed,,%]</value>
+		<value condition="Integer.IsGreater(ListItem.PlayCount,0)">$LOCALIZE[31597]</value>
+	</variable>
+
+	<variable name="View65LedgerTVStatusVar">
+		<value condition="Integer.IsGreater(ListItem.Property(TotalEpisodes),0) + String.IsEqual(ListItem.Property(UnWatchedEpisodes),0)">$LOCALIZE[31599]</value>
+		<value condition="Integer.IsGreater(ListItem.Property(WatchedEpisodes),0)">$INFO[ListItem.Property(WatchedEpisodePercent),,%]</value>
+	</variable>
+
+	<!-- One table cell. Shared by the header, itemlayout and focusedlayout so columns always line up -->
+	<include name="View65LedgerCell">
+		<param name="align">left</param>
+		<definition>
+			<control type="label">
+				<left>$PARAM[left]</left>
+				<top>0</top>
+				<width>$PARAM[width]</width>
+				<height>56</height>
+				<font>$PARAM[font]</font>
+				<textcolor>$PARAM[color]</textcolor>
+				<align>$PARAM[align]</align>
+				<aligny>center</aligny>
+				<label>$PARAM[label]</label>
+			</control>
+		</definition>
+	</include>
+
+	<!-- Row content for both layouts -->
+	<include name="View65LedgerRow">
+		<definition>
+			<!-- Title (both column sets) -->
+			<include content="View65LedgerCell">
+				<param name="left">20</param>
+				<param name="width">400</param>
+				<param name="font">$PARAM[titlefont]</param>
+				<param name="color">$PARAM[titlecolor]</param>
+				<param name="label">$VAR[View65TitleVar]</param>
+			</include>
+			<include content="View65LedgerCell">
+				<param name="left">440</param>
+				<param name="width">80</param>
+				<param name="font">Font28_Cond</param>
+				<param name="color">$PARAM[color]</param>
+				<param name="label">$INFO[ListItem.Year]</param>
+			</include>
+
+			<!-- Movies / episodes / music videos / sets -->
+			<control type="group">
+				<visible>!$EXP[View65LedgerTVColumns] + !$EXP[View65LedgerMusicColumns]</visible>
+				<include content="View65LedgerCell">
+					<param name="left">530</param>
+					<param name="width">100</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Duration(hh:mm)]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">640</param>
+					<param name="width">70</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$VAR[SpoilerRatingVar]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">735</param>
+					<param name="width">90</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$VAR[View65LedgerResolutionVar]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">835</param>
+					<param name="width">95</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$VAR[View65LedgerHDRVar]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">940</param>
+					<param name="width">100</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$VAR[View65LedgerVideoCodecVar]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">1050</param>
+					<param name="width">150</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$VAR[View65LedgerAudioCodecVar] $VAR[View65LedgerAudioChannelsVar]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">1210</param>
+					<param name="width">100</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[accent]</param>
+					<param name="label">$VAR[View65LedgerStatusVar]</param>
+				</include>
+			</control>
+
+			<!-- TV shows / seasons -->
+			<control type="group">
+				<visible>$EXP[View65LedgerTVColumns]</visible>
+				<include content="View65LedgerCell">
+					<param name="left">530</param>
+					<param name="width">70</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$VAR[SpoilerRatingVar]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">620</param>
+					<param name="width">260</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Studio]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">900</param>
+					<param name="width">110</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Property(TotalEpisodes)]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">1020</param>
+					<param name="width">110</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Property(WatchedEpisodes)]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">1140</param>
+					<param name="width">70</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Property(UnWatchedEpisodes)]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">1210</param>
+					<param name="width">100</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[accent]</param>
+					<param name="label">$VAR[View65LedgerTVStatusVar]</param>
+				</include>
+			</control>
+
+			<!-- Artists / albums / songs -->
+			<control type="group">
+				<visible>$EXP[View65LedgerMusicColumns]</visible>
+				<include content="View65LedgerCell">
+					<param name="left">530</param>
+					<param name="width">300</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Artist]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">840</param>
+					<param name="width">100</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Duration]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">960</param>
+					<param name="width">230</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[color]</param>
+					<param name="label">$INFO[ListItem.Genre]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">1200</param>
+					<param name="width">110</param>
+					<param name="font">Font28_Cond</param>
+					<param name="color">$PARAM[accent]</param>
+					<param name="label">$INFO[ListItem.PlayCount]</param>
+				</include>
+			</control>
+
+			<!-- Resume progress along the bottom of the row -->
+			<include content="Object_ProgressBar">
+				<param name="left" value="20" />
+				<param name="right" value="20" />
+				<param name="bottom" value="4" />
+				<param name="height" value="3" />
+			</include>
+		</definition>
+	</include>
+
+	<include name="View65Ledger">
+		<!-- Mouse catcher: stops the trailer when the mouse leaves the view (see Includes_Views.xml) -->
+		<include content="ViewTrailerMouseCatcher">
+			<param name="id">65</param>
+		</include>
+		<!-- Floor -->
+		<include content="Floor">
+			<param name="visible">Skin.HasSetting(View65HideFloor) + Control.IsVisible(65)</param>
+			<param name="highlight">FloorHighlightRight</param>
+		</include>
+		<!-- Background dim: heavier than the art views, the table needs contrast -->
+		<control type="group">
+			<visible>Control.IsVisible(65)</visible>
+			<include>AnimationVisibleFade</include>
+			<include>AnimationWindowFade</include>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture colordiffuse="CC000000">colors/black.png</texture>
+			</control>
+		</control>
+
+		<!-- ── LEFT: sort line, column header, list ── -->
+		<control type="group">
+			<visible>Control.IsVisible(65)</visible>
+			<include>AnimationZoomWindow</include>
+			<include>AnimationZoomVisible</include>
+			<left>40</left>
+
+			<!-- Sort line -->
+			<control type="label">
+				<left>20</left>
+				<top>70</top>
+				<width>1300</width>
+				<height>40</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				<aligny>center</aligny>
+				<label>$LOCALIZE[31603] $INFO[Container.SortMethod]$INFO[Container.NumItems,  ·  , $LOCALIZE[31604]]</label>
+			</control>
+
+			<!-- Column header: same cells as the rows -->
+			<control type="group">
+				<top>116</top>
+				<height>56</height>
+				<include content="View65LedgerCell">
+					<param name="left">20</param>
+					<param name="width">400</param>
+					<param name="font">Font23_Cond_Bold</param>
+					<param name="color">$VAR[PanelHighlightColorVar]</param>
+					<param name="label">[UPPERCASE]$LOCALIZE[31586][/UPPERCASE]</param>
+				</include>
+				<include content="View65LedgerCell">
+					<param name="left">440</param>
+					<param name="width">80</param>
+					<param name="font">Font23_Cond_Bold</param>
+					<param name="color">$VAR[PanelHighlightColorVar]</param>
+					<param name="label">[UPPERCASE]$LOCALIZE[31587][/UPPERCASE]</param>
+				</include>
+				<control type="group">
+					<visible>!$EXP[View65LedgerTVColumns] + !$EXP[View65LedgerMusicColumns]</visible>
+					<include content="View65LedgerCell">
+						<param name="left">530</param>
+						<param name="width">100</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31588][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">640</param>
+						<param name="width">70</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31589][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">735</param>
+						<param name="width">90</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31590][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">835</param>
+						<param name="width">95</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31591][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">940</param>
+						<param name="width">100</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31448][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">1050</param>
+						<param name="width">150</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31593][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">1210</param>
+						<param name="width">100</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31594][/UPPERCASE]</param>
+					</include>
+				</control>
+				<control type="group">
+					<visible>$EXP[View65LedgerTVColumns]</visible>
+					<include content="View65LedgerCell">
+						<param name="left">530</param>
+						<param name="width">70</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31589][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">620</param>
+						<param name="width">260</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31595][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">900</param>
+						<param name="width">110</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31596][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">1020</param>
+						<param name="width">110</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31597][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">1140</param>
+						<param name="width">70</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31598][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">1210</param>
+						<param name="width">100</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31594][/UPPERCASE]</param>
+					</include>
+				</control>
+				<!-- Artists / albums / songs -->
+				<control type="group">
+					<visible>$EXP[View65LedgerMusicColumns]</visible>
+					<include content="View65LedgerCell">
+						<param name="left">530</param>
+						<param name="width">300</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[557][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">840</param>
+						<param name="width">100</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[180][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">960</param>
+						<param name="width">230</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[515][/UPPERCASE]</param>
+					</include>
+					<include content="View65LedgerCell">
+						<param name="left">1200</param>
+						<param name="width">110</param>
+						<param name="font">Font23_Cond_Bold</param>
+						<param name="color">$VAR[PanelHighlightColorVar]</param>
+						<param name="label">[UPPERCASE]$LOCALIZE[31627][/UPPERCASE]</param>
+					</include>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>54</top>
+					<width>1320</width>
+					<height>2</height>
+					<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/separator.png</texture>
+				</control>
+			</control>
+
+			<!-- The table: 14 rows of 56 -->
+			<control type="list" id="65">
+				<left>0</left>
+				<top>176</top>
+				<width>1320</width>
+				<height>784</height>
+				<!-- Global Collection View Sync: backup enforcer fires when list gains focus -->
+				<onfocus>RunScript(script.skin.madnox, action=trailer_rolling)</onfocus>
+				<onfocus>RunScript(script.skin.madnox, action=collection_view_sync, mode=focus)</onfocus>
+				<onleft>9050</onleft>
+				<onright>60065</onright>
+				<onup>65</onup>
+				<ondown>65</ondown>
+				<pagecontrol>60065</pagecontrol>
+				<include>ContainerScrollTime</include>
+				<viewtype label="$LOCALIZE[31585]">list</viewtype>
+				<orientation>vertical</orientation>
+
+				<itemlayout height="56" width="1320">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDim</include>
+					<!-- Zebra stripe on odd rows -->
+					<control type="image">
+						<visible>!Skin.HasSetting(View65DisableStripes) + Integer.IsOdd(ListItem.CurrentItem)</visible>
+						<texture colordiffuse="10FFFFFF">colors/white.png</texture>
+					</control>
+					<include content="View65LedgerRow">
+						<param name="titlefont">Font28_Reg</param>
+						<param name="titlecolor">$VAR[PanelTextColorVar]</param>
+						<param name="color">$VAR[PanelSubTextColorVar]</param>
+						<param name="accent">$VAR[PanelSubTextColorVar]</param>
+					</include>
+				</control>
+</itemlayout>
+
+				<focusedlayout height="56" width="1320">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDimFocused</include>
+					<control type="image">
+						<texture border="10" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/list-select-focus.png</texture>
+					</control>
+					<include content="View65LedgerRow">
+						<param name="titlefont">Font28_Bold</param>
+						<param name="titlecolor">$VAR[PanelFocusTextColorVar]</param>
+						<param name="color">$VAR[PanelFocusTextColorVar]</param>
+						<param name="accent">$VAR[PanelFocusTextColorVar]</param>
+					</include>
+				</control>
+</focusedlayout>
+			</control>
+
+			<!-- Scrollbar -->
+			<control type="scrollbar" id="60065">
+				<left>1322</left>
+				<top>176</top>
+				<height>784</height>
+				<onleft>65</onleft>
+				<onright>65</onright>
+			</control>
+		</control>
+
+		<!-- ── RIGHT: focused item details ── -->
+		<control type="group">
+			<visible>Control.IsVisible(65)</visible>
+			<include content="AnimationSlideRightWindow">
+				<param name="slide">600</param>
+			</include>
+			<left>1410</left>
+			<top>116</top>
+			<width>470</width>
+
+			<!-- Landscape -->
+			<control type="group">
+				<visible>!ListItem.IsParentFolder</visible>
+				<width>470</width>
+				<height>264</height>
+				<control type="image">
+					<bordersize>10</bordersize>
+					<texture colordiffuse="ff000000" border="10">buttons/thumb-select-focus.png</texture>
+				</control>
+				<control type="group">
+					<left>10</left>
+					<top>10</top>
+					<right>10</right>
+					<bottom>10</bottom>
+					<control type="image">
+						<texture>colors/black.png</texture>
+						<aspectratio>stretch</aspectratio>
+					</control>
+					<control type="image">
+						<texture background="true" diffuse="diffuse/rounded5-577x324.png" fallback="DefaultFile.png">$VAR[LandscapeVar]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<fadetime>TextureFadeTime</fadetime>
+					</control>
+					<!-- Music: the cover, square, on the left of the card (artist fanart behind it) -->
+					<control type="image">
+						<visible>$EXP[View65LedgerMusicColumns]</visible>
+						<width>244</width>
+						<height>244</height>
+						<texture background="true" diffuse="diffuse/rounded5-240x240.png" fallback="DefaultAlbumCover.png">$VAR[PackCoverVar]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<fadetime>TextureFadeTime</fadetime>
+					</control>
+					<include content="Object_ProgressBar">
+						<param name="left" value="14" />
+						<param name="right" value="14" />
+						<param name="bottom" value="8" />
+						<param name="height" value="5" />
+					</include>
+				</control>
+				<control type="image">
+					<texture border="20">thumbs/overlay.png</texture>
+				</control>
+			</control>
+
+			<!-- Trailer: plays inside the art card (470x264, 16:9), like Bloom / Index. Setting: View65VideoPreviewWindow -->
+			<control type="group">
+				<visible>!ListItem.IsParentFolder + !String.IsEmpty(Window(Home).Property(IsPlayingTrailer))</visible>
+				<width>470</width>
+				<height>264</height>
+				<include>AnimationVisibleFade</include>
+				<control type="group">
+					<left>10</left>
+					<top>10</top>
+					<right>10</right>
+					<bottom>10</bottom>
+					<control type="image">
+						<texture diffuse="diffuse/rounded5-470x264.png">colors/black.png</texture>
+					</control>
+					<control type="videowindow">
+						<colordiffuse>FFA0A0A0</colordiffuse>
+					</control>
+				</control>
+				<control type="image">
+					<texture border="20">thumbs/overlay.png</texture>
+				</control>
+			</control>
+
+			<!-- Disc art (disc-art pass): behind the art, slides out once you settle on an item -->
+			<include content="PackDisc">
+				<param name="id">65</param>
+				<param name="left">374</param>
+				<param name="top">282</param>
+				<param name="size">96</param>
+				<param name="slide">0,0</param>
+				<param name="delay">200</param>
+				<!-- trailer plays in the art card, not over the disc: keep it -->
+				<param name="hideontrailer">false</param>
+			</include>
+			<!-- ClearLogo, or the title when there is none -->
+			<control type="image">
+				<visible>!ListItem.IsParentFolder + [!String.IsEmpty(ListItem.Art(clearlogo)) | !String.IsEmpty(ListItem.Art(tvshow.clearlogo)) | !String.IsEmpty(ListItem.Art(artist.clearlogo))]</visible>
+				<top>280</top>
+				<width>360</width>
+				<height>100</height>
+				<texture>$VAR[ClearLogoVar]</texture>
+				<aspectratio align="left" aligny="center">keep</aspectratio>
+				<fadetime>TextureFadeTime</fadetime>
+			</control>
+			<control type="label">
+				<visible>!ListItem.IsParentFolder + String.IsEmpty(ListItem.Art(clearlogo)) + String.IsEmpty(ListItem.Art(tvshow.clearlogo)) + String.IsEmpty(ListItem.Art(artist.clearlogo))</visible>
+				<top>280</top>
+				<width>360</width>
+				<height>100</height>
+				<font>Font30_Bold</font>
+				<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<wrapmultiline>true</wrapmultiline>
+				<label>$VAR[SpoilerLabelVar]</label>
+			</control>
+
+			<!-- Meta + genre -->
+			<control type="label">
+				<top>390</top>
+				<width>470</width>
+				<height>32</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$VAR[ModernSubCCVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$VAR[View65PanelMetaVar]</label>
+			</control>
+			<control type="label">
+				<top>424</top>
+				<width>470</width>
+				<height>30</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.Genre]</label>
+			</control>
+			<control type="image">
+				<top>464</top>
+				<width>470</width>
+				<height>2</height>
+				<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/separator.png</texture>
+			</control>
+
+			<!-- Plot -->
+			<control type="textbox">
+				<top>476</top>
+				<width>470</width>
+				<height>230</height>
+				<font>Font26_Reg</font>
+				<textcolor>$VAR[ModernSubBBVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<label>$VAR[ViewPlotVar]</label>
+				<include>AutoScrollPlot</include>
+			</control>
+
+			<!-- File details (power-user footer) -->
+			<control type="group">
+				<visible>!Skin.HasSetting(View65HideFileDetails) + !ListItem.IsParentFolder</visible>
+				<top>720</top>
+				<control type="image">
+					<width>470</width>
+					<height>2</height>
+					<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/separator.png</texture>
+				</control>
+				<!-- Lines stack, so a missing director (TV shows) leaves no gap -->
+				<control type="grouplist">
+					<top>12</top>
+					<width>470</width>
+					<height>110</height>
+					<orientation>vertical</orientation>
+					<itemgap>0</itemgap>
+					<control type="label">
+						<visible>!String.IsEmpty(ListItem.Director)</visible>
+						<width>470</width>
+						<height>34</height>
+						<font>Font25_Reg</font>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<aligny>center</aligny>
+						<label>$LOCALIZE[31601]: $INFO[ListItem.Director]</label>
+					</control>
+					<control type="label">
+						<visible>!String.IsEmpty(ListItem.DateAdded)</visible>
+						<width>470</width>
+						<height>34</height>
+						<font>Font25_Reg</font>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<aligny>center</aligny>
+						<label>$LOCALIZE[31600]: $INFO[ListItem.DateAdded]</label>
+					</control>
+					<control type="label">
+						<visible>!String.IsEmpty(ListItem.FileName)</visible>
+						<width>470</width>
+						<height>34</height>
+						<font>Font25_Reg</font>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<aligny>center</aligny>
+						<scroll>true</scroll>
+						<label>$LOCALIZE[31602]: $INFO[ListItem.FileName]</label>
+					</control>
+				</control>
+			</control>
+		</control>
+
+		<!-- Media flags (added 2026-10-04): under the file details, left-aligned with the right column (x1410, 470 wide).
+		     Full-size rows are wider than 470, so each row is zoomed from the column's bottom-left corner (0,80: zoom centers are in the parent group's coordinates).
+		     Movies / episodes: the 4-flag stream row (source, resolution, audio, channels); the meta line and table
+		     already show studio + rating. TV shows / seasons: the TV row (network, rating, aired date, status). -->
+		<control type="group">
+			<visible>Control.IsVisible(65) + !ListItem.IsParentFolder</visible>
+			<left>1410</left>
+			<top>975</top>
+			<width>540</width>
+			<height>80</height>
+			<include content="AnimationSlideBottomWindow">
+				<param name="slide">220</param>
+			</include>
+			<control type="group">
+				<!-- 4 x 125.5 + 3 x 10 = 532 -> 87% = 463 -->
+				<animation effect="zoom" end="87" center="0,80" condition="true">Conditional</animation>
+				<include condition="Window.IsVisible(MyVideoNav.xml) | Window.IsVisible(videoplaylist)" content="MediaFlagsVideos4">
+					<param name="left">0</param>
+					<param name="right">0</param>
+					<param name="bottom">0</param>
+					<param name="align">left</param>
+				</include>
+			</control>
+			<control type="group">
+				<!-- network + rating + "1x8 Last aired" + status ~ 570 -> 80% = 456 -->
+				<animation effect="zoom" end="80" center="0,80" condition="true">Conditional</animation>
+				<include condition="Window.IsVisible(MyVideoNav.xml)" content="MediaFlagsTVShows">
+					<param name="left">0</param>
+					<param name="right">0</param>
+					<param name="bottom">0</param>
+					<param name="align">left</param>
+				</include>
+			</control>
+		</control>
+	</include>
+</includes>

@@ -1,0 +1,543 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<includes>
+	<!-- ============================================================ -->
+	<!--  EPISODE GUIDE — View 513 (episodes only)                    -->
+	<!--  Header: show logo + season tabs (a second list, id 5131,    -->
+	<!--  filled from videodb://tvshows/titles/<TvShowDBID>/; the     -->
+	<!--  focused episode's season is lit). Tabs are season folders: -->
+	<!--  Up from the first episode (or the mouse) reaches them and   -->
+	<!--  selecting one opens that season.                            -->
+	<!--  Left: episode list id 513 (stills, S.E, title, runtime,     -->
+	<!--  aired, rating, watched / resume %).                         -->
+	<!--  Right: big still of the focused episode, title, meta, plot, -->
+	<!--  flags. Behind: the show's fanart, faint.                    -->
+	<!-- ============================================================ -->
+
+	<variable name="View513StillVar">
+		<value condition="$EXP[SpoilerItem]">$VAR[SpoilerThumbVar]</value>
+		<value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+		<value condition="!String.IsEmpty(ListItem.Art(tvshow.landscape))">$INFO[ListItem.Art(tvshow.landscape)]</value>
+		<value condition="!String.IsEmpty(ListItem.Art(tvshow.fanart))">$INFO[ListItem.Art(tvshow.fanart)]</value>
+		<value>$INFO[ListItem.Icon]</value>
+	</variable>
+
+	<!-- Episode row (both layouts) -->
+	<include name="View513Row">
+		<definition>
+			<!-- Still with resume bar -->
+			<control type="group">
+				<left>14</left>
+				<top>12</top>
+				<width>192</width>
+				<height>108</height>
+				<control type="image">
+					<texture diffuse="diffuse/rounded5-323x182.png">colors/black.png</texture>
+				</control>
+				<control type="image">
+					<texture background="true" diffuse="diffuse/rounded5-323x182.png" fallback="DefaultTVShows.png">$VAR[View513StillVar]</texture>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<colordiffuse>$PARAM[stilldiffuse]</colordiffuse>
+				</control>
+				<include content="Object_ProgressBar">
+					<param name="left" value="6" />
+					<param name="right" value="6" />
+					<param name="bottom" value="6" />
+					<param name="height" value="4" />
+				</include>
+			</control>
+			<!-- S.E -->
+			<control type="label">
+				<left>230</left>
+				<top>18</top>
+				<width>140</width>
+				<height>40</height>
+				<font>Font28_Cond_Bold</font>
+				<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.Season,S,]$INFO[ListItem.Episode, · E,]</label>
+			</control>
+			<!-- Title -->
+			<control type="label">
+				<left>370</left>
+				<top>18</top>
+				<right>170</right>
+				<height>40</height>
+				<font>$PARAM[titlefont]</font>
+				<textcolor>$PARAM[titlecolor]</textcolor>
+				<aligny>center</aligny>
+				<label>$VAR[SpoilerTitleVar]</label>
+			</control>
+			<!-- Runtime · aired · rating -->
+			<control type="label">
+				<left>230</left>
+				<top>64</top>
+				<right>170</right>
+				<height>36</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$PARAM[subcolor]</textcolor>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.Duration(hh:mm)]$INFO[ListItem.Premiered,  ·  $LOCALIZE[31620] ,]$VAR[SpoilerRatingVar,  ·  ★ ,]</label>
+			</control>
+			<!-- Status chip: resume % (accent) or Watched (quiet) -->
+			<control type="group">
+				<visible>ListItem.IsResumable</visible>
+				<right>20</right>
+				<top>44</top>
+				<width>130</width>
+				<height>40</height>
+				<control type="image">
+					<texture colordiffuse="$VAR[PanelHighlightColorVar]" diffuse="diffuse/rounded10-460x140.png">colors/white.png</texture>
+				</control>
+				<control type="label">
+					<font>Font26_Cond_07</font>
+					<textcolor>FF000000</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.PercentPlayed,,%]</label>
+				</control>
+			</control>
+			<control type="label">
+				<visible>!ListItem.IsResumable + Integer.IsGreater(ListItem.PlayCount,0) + !Skin.HasSetting(View513DisableWatchedStatus)</visible>
+				<right>20</right>
+				<top>44</top>
+				<width>130</width>
+				<height>40</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$VAR[ModernSub88Var]</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>$LOCALIZE[31597]</label>
+			</control>
+		</definition>
+	</include>
+
+	<include name="View513EpisodeGuide">
+		<!-- Floor -->
+		<include content="Floor">
+			<param name="visible">Skin.HasSetting(View513HideFloor) + Control.IsVisible(513)</param>
+			<param name="highlight">FloorHighlightRight</param>
+		</include>
+
+		<!-- ── Background: the show's fanart, faint ── -->
+		<control type="group">
+			<visible>Control.IsVisible(513)</visible>
+			<include>AnimationVisibleFade</include>
+			<include>AnimationWindowFade</include>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture>colors/black.png</texture>
+			</control>
+			<control type="image">
+				<include>FullScreenDimensions</include>
+				<texture background="true" colordiffuse="55FFFFFF">$INFO[ListItem.Art(tvshow.fanart)]</texture>
+				<aspectratio>scale</aspectratio>
+				<fadetime>600</fadetime>
+			</control>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>1300</width>
+				<height>1080</height>
+				<texture colordiffuse="E6000000">panels/kodiflix-gradient.png</texture>
+				<aspectratio>stretch</aspectratio>
+			</control>
+		</control>
+
+		<!-- ── Header: show logo + season tabs ── -->
+		<control type="group">
+			<visible>Control.IsVisible(513)</visible>
+			<include content="AnimationSlideLeftWindow">
+				<param name="slide">400</param>
+			</include>
+			<control type="image">
+				<visible>!String.IsEmpty(ListItem.Art(tvshow.clearlogo))</visible>
+				<left>70</left>
+				<top>78</top>
+				<width>420</width>
+				<height>110</height>
+				<texture>$INFO[ListItem.Art(tvshow.clearlogo)]</texture>
+				<aspectratio align="left" aligny="center">keep</aspectratio>
+				<fadetime>TextureFadeTime</fadetime>
+			</control>
+			<control type="label">
+				<visible>String.IsEmpty(ListItem.Art(tvshow.clearlogo))</visible>
+				<left>70</left>
+				<top>78</top>
+				<width>1000</width>
+				<height>110</height>
+				<font>Font38_Bold</font>
+				<textcolor>$VAR[ModernTextFFVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.TVShowTitle]</label>
+			</control>
+			<!-- Season tabs. A single-row panel, not a list: a list scrolls itself to its selected item and pushed Season 1 out of view -->
+			<control type="panel" id="5131">
+				<!-- No "has items" test here: Kodi does not load a hidden container, so it would never get any -->
+				<visible>!Skin.HasSetting(View513HideSeasons)</visible>
+				<left>70</left>
+				<top>202</top>
+				<width>1080</width>
+				<height>48</height>
+				<orientation>vertical</orientation>
+				<!-- Tabs are real season folders: selecting one opens that season. Down returns to the episodes. -->
+				<ondown>513</ondown>
+				<onleft>9050</onleft>
+				<!-- Kodi doesn't open folders from a secondary list by itself: swap the episode list to the chosen season, then focus it -->
+				<!-- ",replace": switching seasons should not pile up Back history; Back goes to the show's seasons -->
+				<onclick>Container.Update($INFO[Container(5131).ListItem.FolderPath],replace)</onclick>
+				<onclick>SetFocus(513)</onclick>
+				<itemlayout width="176" height="48">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDim</include>
+					<control type="image">
+						<visible>!String.IsEqual(ListItem.Season,Container(513).ListItem.Season) + !ListItem.IsParentFolder</visible>
+						<width>164</width>
+						<texture colordiffuse="22FFFFFF" diffuse="diffuse/rounded10-460x140.png">colors/white.png</texture>
+					</control>
+					<control type="image">
+						<visible>String.IsEqual(ListItem.Season,Container(513).ListItem.Season)</visible>
+						<width>164</width>
+						<texture colordiffuse="$VAR[PanelHighlightColorVar]" diffuse="diffuse/rounded10-460x140.png">colors/white.png</texture>
+					</control>
+					<control type="label">
+						<visible>!String.IsEqual(ListItem.Season,Container(513).ListItem.Season) + !ListItem.IsParentFolder</visible>
+						<width>164</width>
+						<font>Font26_Cond_07</font>
+						<textcolor>$VAR[ModernSubBBVar]</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>$VAR[SpoilerLabelVar]</label>
+					</control>
+					<control type="label">
+						<visible>String.IsEqual(ListItem.Season,Container(513).ListItem.Season)</visible>
+						<width>164</width>
+						<font>Font26_Cond_07</font>
+						<textcolor>FF000000</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>$VAR[SpoilerLabelVar]</label>
+					</control>
+				</control>
+</itemlayout>
+				<focusedlayout width="176" height="48">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDimFocused</include>
+					<control type="image">
+						<visible>!String.IsEqual(ListItem.Season,Container(513).ListItem.Season) + !ListItem.IsParentFolder</visible>
+						<width>164</width>
+						<texture colordiffuse="22FFFFFF" diffuse="diffuse/rounded10-460x140.png">colors/white.png</texture>
+					</control>
+					<control type="image">
+						<visible>String.IsEqual(ListItem.Season,Container(513).ListItem.Season)</visible>
+						<width>164</width>
+						<texture colordiffuse="$VAR[PanelHighlightColorVar]" diffuse="diffuse/rounded10-460x140.png">colors/white.png</texture>
+					</control>
+					<!-- Focus (mouse hover / keyboard): a brighter pill under the label -->
+					<control type="image">
+						<visible>!ListItem.IsParentFolder</visible>
+						<width>164</width>
+						<texture colordiffuse="66FFFFFF" diffuse="diffuse/rounded10-460x140.png">colors/white.png</texture>
+					</control>
+					<control type="label">
+						<visible>!String.IsEqual(ListItem.Season,Container(513).ListItem.Season) + !ListItem.IsParentFolder</visible>
+						<width>164</width>
+						<font>Font26_Cond_07</font>
+						<textcolor>$VAR[ModernSubBBVar]</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>$VAR[SpoilerLabelVar]</label>
+					</control>
+					<control type="label">
+						<visible>String.IsEqual(ListItem.Season,Container(513).ListItem.Season)</visible>
+						<width>164</width>
+						<font>Font26_Cond_07</font>
+						<textcolor>FF000000</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>$VAR[SpoilerLabelVar]</label>
+					</control>
+				</control>
+</focusedlayout>
+				<content>videodb://tvshows/titles/$INFO[Window(Home).Property(View513.ShowId)]/</content>
+			</control>
+		</control>
+
+		<!-- ── Episode list ── -->
+		<control type="group">
+			<visible>Control.IsVisible(513)</visible>
+			<include>AnimationZoomWindow</include>
+			<include>AnimationZoomVisible</include>
+			<control type="list" id="513">
+				<left>56</left>
+				<top>276</top>
+				<width>1110</width>
+				<height>790</height>
+				<!-- Remember the show for the season tabs. Stored on focus (not read live from the focused item)
+				     because on ".." ListItem.TvShowDBID is empty and the tabs would vanish just as Up should reach them. -->
+				<onfocus condition="!String.IsEmpty(ListItem.TvShowDBID)">SetProperty(View513.ShowId,$INFO[ListItem.TvShowDBID],Home)</onfocus>
+				<onfocus condition="String.IsEmpty(ListItem.TvShowDBID)">SetProperty(View513.ShowId,$INFO[Container(513).ListItem(1).TvShowDBID],Home)</onfocus>
+				<!-- Global Collection View Sync: backup enforcer fires when list gains focus -->
+				<onfocus>RunScript(script.skin.madnox, action=collection_view_sync, mode=focus)</onfocus>
+				<onleft>9050</onleft>
+				<onright>60513</onright>
+				<onup condition="Control.IsVisible(5131)">5131</onup>
+				<ondown>513</ondown>
+				<pagecontrol>60513</pagecontrol>
+				<include>ContainerScrollTime</include>
+				<viewtype label="$LOCALIZE[31618]">list</viewtype>
+				<orientation>vertical</orientation>
+				<itemlayout height="131" width="1110">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDim</include>
+					<control type="image">
+						<left>8</left>
+						<right>8</right>
+						<bottom>0</bottom>
+						<height>1</height>
+						<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/separator.png</texture>
+					</control>
+					<include content="View513Row">
+						<param name="titlefont">Font30_Reg</param>
+						<param name="titlecolor">$VAR[PanelTextColorVar]</param>
+						<param name="subcolor">$VAR[PanelSubTextColorVar]</param>
+						<param name="stilldiffuse">CCFFFFFF</param>
+					</include>
+				</control>
+</itemlayout>
+				<focusedlayout height="131" width="1110">
+<control type="group"><!-- TMDb not-in-library dim --><include>TMDbNotInLibraryDimFocused</include>
+					<control type="image">
+						<texture border="10" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/list-select-focus.png</texture>
+					</control>
+					<include content="View513Row">
+						<param name="titlefont">Font30_Bold</param>
+						<param name="titlecolor">$VAR[PanelFocusTextColorVar]</param>
+						<param name="subcolor">$VAR[PanelFocusTextColorVar]</param>
+						<param name="stilldiffuse">FFFFFFFF</param>
+					</include>
+				</control>
+</focusedlayout>
+			</control>
+			<control type="scrollbar" id="60513">
+				<left>1168</left>
+				<top>276</top>
+				<height>790</height>
+				<onleft>513</onleft>
+				<onright>513</onright>
+			</control>
+		</control>
+
+		<!-- ── Right: the focused episode ── -->
+		<control type="group">
+			<visible>Control.IsVisible(513) + !ListItem.IsParentFolder</visible>
+			<include content="AnimationSlideRightWindow">
+				<param name="slide">700</param>
+			</include>
+			<control type="group">
+				<left>1220</left>
+				<top>96</top>
+				<width>660</width>
+				<height>372</height>
+				<control type="image">
+					<bordersize>10</bordersize>
+					<texture colordiffuse="ff000000" border="10">buttons/thumb-select-focus.png</texture>
+				</control>
+				<control type="group">
+					<left>10</left>
+					<top>10</top>
+					<right>10</right>
+					<bottom>10</bottom>
+					<control type="image">
+						<texture>colors/black.png</texture>
+					</control>
+					<control type="image">
+						<texture background="true" diffuse="diffuse/rounded5-678x381.png" fallback="DefaultTVShows.png">$VAR[View513StillVar]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<fadetime>TextureFadeTime</fadetime>
+					</control>
+					<include content="Object_ProgressBar">
+						<param name="left" value="14" />
+						<param name="right" value="14" />
+						<param name="bottom" value="10" />
+						<param name="height" value="5" />
+					</include>
+				</control>
+				<control type="image">
+					<texture border="20">thumbs/overlay.png</texture>
+				</control>
+				<include content="ViewWatchedStatus">
+					<param name="visible">!Skin.HasSetting(View513DisableWatchedStatus)</param>
+				</include>
+			</control>
+			<control type="label">
+				<left>1224</left>
+				<top>486</top>
+				<width>650</width>
+				<height>34</height>
+				<font>Font28_Cond_Bold</font>
+				<textcolor>$VAR[PanelHighlightColorVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.Season,$LOCALIZE[20373] ,]$INFO[ListItem.Episode,  ·  $LOCALIZE[20359] ,]</label>
+			</control>
+			<control type="label">
+				<left>1224</left>
+				<top>522</top>
+				<width>650</width>
+				<height>56</height>
+				<font>Font32_Bold</font>
+				<textcolor>$VAR[ModernTextFFVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$VAR[SpoilerTitleVar]</label>
+			</control>
+			<control type="label">
+				<left>1224</left>
+				<top>580</top>
+				<width>650</width>
+				<height>34</height>
+				<font>Font26_Cond_07</font>
+				<textcolor>$VAR[ModernSubCCVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<aligny>center</aligny>
+				<label>$INFO[ListItem.Premiered,$LOCALIZE[31620] ,]$INFO[ListItem.Duration(hh:mm),  ·  ,]$VAR[SpoilerRatingVar,  ·  ★ ,]$VAR[MpaaLabelVar,  ·  ,]</label>
+			</control>
+			<control type="image">
+				<left>1224</left>
+				<top>624</top>
+				<width>650</width>
+				<height>2</height>
+				<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/separator.png</texture>
+			</control>
+			<control type="textbox">
+				<left>1224</left>
+				<top>638</top>
+				<width>650</width>
+				<height>300</height>
+				<font>Font26_Reg</font>
+				<textcolor>$VAR[ModernTextDDVar]</textcolor>
+				<shadowcolor>ff000000</shadowcolor>
+				<label>$VAR[ViewPlotVar]</label>
+				<include>AutoScrollPlot</include>
+			</control>
+			<control type="group">
+				<left>1224</left>
+				<top>960</top>
+				<animation type="Conditional" condition="true">
+					<effect type="zoom" end="60" center="1224,960" time="0" />
+				</animation>
+				<!-- Movies / Episodes / Music Videos -->
+				<control type="grouplist">
+					<visible>!ListItem.IsParentFolder + [Container.Content(movies) | Container.Content(episodes) | Container.Content(musicvideos)]</visible>
+					<top>0</top>
+					<left>0</left>
+					<width>1080</width>
+					<height>80</height>
+					<align>left</align>
+					<itemgap>8</itemgap>
+					<orientation>horizontal</orientation>
+					<usecontrolcoords>true</usecontrolcoords>
+					<!-- Studio -->
+					<control type="image">
+						<visible>!ListItem.IsCollection</visible>
+						<bordersize>0,5,0,10</bordersize>
+						<texture>$VAR[StudioIconsVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- MPAA -->
+					<control type="image">
+						<visible>!ListItem.IsCollection</visible>
+						<texture>$VAR[MediaFlagsPathVar]mpaa/$VAR[RatingFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Aspect Ratio -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.VideoAspect)</visible>
+						<texture>$VAR[MediaFlagsPathVar]videoaspect/$VAR[MediaFlagsPathExpandedAspectRatioVar]$INFO[ListItem.VideoAspect,,.png]</texture>
+						<include>MediaFlagImageAspect</include>
+					</control>
+					<!-- Source / Format -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.VideoCodec)</visible>
+						<texture>$VAR[VideoFormatFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Resolution -->
+					<include>ResolutionFlags</include>
+					<!-- Audio Codec -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.AudioCodec)</visible>
+						<texture>$VAR[AudioCodecFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Audio Channels -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.AudioChannels)</visible>
+						<texture>$VAR[MediaFlagsPathVar]$INFO[ListItem.AudioChannels,audiochannels/,.png]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- Language flags -->
+					<include>LanguageFlags</include>
+					<!-- CC ICON -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.SubtitleLanguage)</visible>
+						<texture>$VAR[MediaFlagsPathVar]cc.png</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- SUBTITLE LANGUAGES -->
+					<include>SubtitleFlags</include>
+				</control>
+
+				<!-- TV Shows / Seasons -->
+				<control type="grouplist">
+					<visible>!ListItem.IsParentFolder + [Container.Content(tvshows) | Container.Content(seasons)]</visible>
+					<top>0</top>
+					<left>0</left>
+					<width>1080</width>
+					<height>80</height>
+					<align>left</align>
+					<itemgap>8</itemgap>
+					<orientation>horizontal</orientation>
+					<usecontrolcoords>true</usecontrolcoords>
+					<control type="image">
+						<bordersize>0,5,0,10</bordersize>
+						<texture>$VAR[StudioIconsVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<control type="image">
+						<texture>$VAR[MediaFlagsPathVar]mpaa/$VAR[RatingFlagVar]</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- CC ICON -->
+					<control type="image">
+						<visible>!String.IsEmpty(ListItem.SubtitleLanguage)</visible>
+						<texture>$VAR[MediaFlagsPathVar]cc.png</texture>
+						<include>MediaFlagImage</include>
+					</control>
+					<!-- SUBTITLE LANGUAGES -->
+					<include>SubtitleFlags</include>
+					<control type="label">
+						<visible>!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Next_Aired)) | !String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Last_Aired))</visible>
+						<top>-2</top>
+						<!-- Fit the text (max 2 slots); left-aligned or Kodi aligns inside the max and spills onto the next flag -->
+						<width max="251">auto</width>
+						<align>left</align>
+						<include>MediaFlagLabelFull</include>
+						<label>$VAR[TVShowAirDateLabelVar]</label>
+					</control>
+					<control type="label">
+						<visible>!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Status))</visible>
+						<width>135.5</width>
+						<include>MediaFlagLabel</include>
+						<label>$VAR[NextAiredStatusLabelVar]</label>
+					</control>
+					<control type="image">
+						<visible>!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Status))</visible>
+						<left>-155.5</left>
+						<width>135.5</width>
+						<include>MediaFlagImage</include>
+						<texture>$VAR[MediaFlagsPathVar]nextaired/$INFO[Window(Home).Property(TMDbHelper.ListItem.Status)].png</texture>
+					</control>
+				</control>
+			</control>
+		</control>
+	</include>
+</includes>

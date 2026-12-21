@@ -1,0 +1,903 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Player OSD: Modern style (2026-10-05). Switch: VideoOSDModern (+ VideoOSDModernTexture,
+     VideoOSDModernAccent "" = theme / art, VideoOSDModernIconAccent). Settings rows: VideoOSDInfoSettings (Includes_CustomSelect.xml),
+     also flipped by the global "Modern style: all original views" switch.
+     Rule (same as the info dialog): no focusable control, id, onclick or focus route of VideoOSD / DialogSeekBar changes.
+     The Classic OSD buttons stay; in Modern their textures are diffused invisible (OSDClassicIconDiffuseVar / OSDClassicRingVar in
+     DialogButtonOSD) and non-focusable overlays drawn inside the same grouplists (left -110, width 90 = each button
+     advances 80 instead of the Classic 110, so the capsules stay compact; image 207 uses the same grouplist trick) draw the glass capsule slices, the focus dot and the glyph. Everything switches live. -->
+<includes>
+	<!-- ============================== variables ============================== -->
+	<expression name="OSDModern">Skin.HasSetting(VideoOSDModern)</expression>
+	<expression name="OSDModernHasLogo">!Skin.HasSetting(VideoOSDDisableLogo) + [!String.IsEmpty(Player.Art(clearlogo)) | !String.IsEmpty(Player.Art(tvshow.clearlogo)) | !String.IsEmpty(Player.Art(artist.clearlogo))]</expression>
+	<expression name="OSDModernHasClearArt">!Skin.HasSetting(VideoOSDDisableClearArt) + [!String.IsEmpty(Player.Art(clearart)) | !String.IsEmpty(Player.Art(tvshow.clearart)) | !String.IsEmpty(Player.Art(artist.clearart))]</expression>
+	<expression name="OSDModernInfoShown">!Skin.String(VideoOSDInfo,off) + [Player.ShowInfo | Skin.String(VideoOSDInfo,persistant)]</expression>
+
+	<variable name="OSDModernAccentVar">
+		<!-- "global" = follow Skin settings > Colors > Accent (the OSD default "" stays Theme, as built) -->
+		<value condition="Skin.String(VideoOSDModernAccent,global) + $EXP[ModernAccentFixed]">$VAR[ModernAccentFixedVar]</value>
+		<value condition="Skin.String(VideoOSDModernAccent,global) + !String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Colors.Main))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Colors.Main)]</value>
+		<value condition="Skin.String(VideoOSDModernAccent,art) + !String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Colors.Main))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Colors.Main)]</value>
+		<value>$VAR[PanelHighlightColorVar]</value>
+	</variable>
+	<variable name="OSDModernGlyphVar">
+		<value condition="Skin.HasSetting(VideoOSDModernIconAccent)">$VAR[OSDModernAccentVar]</value>
+		<value>E6FFFFFF</value>
+	</variable>
+	<variable name="OSDModernRecordColorVar">
+		<value condition="PVR.IsRecordingPlayingChannel">FFE53935</value>
+		<value>$VAR[OSDModernGlyphVar]</value>
+	</variable>
+	<!-- Classic button textures (DialogButtonOSD, also used by MusicOSD / GameOSD: hence the videoosd check) -->
+	<variable name="OSDClassicIconDiffuseVar">
+		<value condition="Skin.HasSetting(VideoOSDModern) + [Window.IsActive(videoosd) | Window.IsActive(musicosd) | Window.IsActive(gameosd)]">01FFFFFF</value>
+		<value>FFFFFFFF</value>
+	</variable>
+	<variable name="OSDClassicRingVar">
+		<value condition="Skin.HasSetting(VideoOSDModern) + [Window.IsActive(videoosd) | Window.IsActive(musicosd) | Window.IsActive(gameosd)]">01000000</value>
+		<value>$VAR[PanelHighlightColorVar]</value>
+	</variable>
+
+	<variable name="OSDModernPlayGlyphVar">
+		<value condition="Player.Paused | Player.Forwarding | Player.Rewinding">buttons/player/modern/play.png</value>
+		<value>buttons/player/modern/pause.png</value>
+	</variable>
+	<variable name="OSDModernRecordGlyphVar">
+		<value condition="PVR.IsRecordingPlayingChannel">buttons/player/modern/recording.png</value>
+		<value>buttons/player/modern/record.png</value>
+	</variable>
+	<variable name="OSDModernRepeatGlyphVar">
+		<value condition="Playlist.IsRepeatOne">buttons/player/modern/repeatone.png</value>
+		<value condition="Playlist.IsRepeat">buttons/player/modern/repeat.png</value>
+		<value>buttons/player/modern/repeatoff.png</value>
+	</variable>
+	<variable name="OSDModernRandomGlyphVar">
+		<value condition="Playlist.IsRandom">buttons/player/modern/randomon.png</value>
+		<value>buttons/player/modern/randomoff.png</value>
+	</variable>
+	<variable name="OSDModernSeekGlyphVar">
+		<value condition="Player.Rewinding">buttons/player/modern/rw.png</value>
+		<value>buttons/player/modern/ff.png</value>
+	</variable>
+
+	<!-- Skin settings > Panels > Texture, as a seamless 110x96 strip (media/panels/patterns/osd, gen_osd_textures.py) -->
+	<variable name="OSDModernPatternVar">
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/brushed.png)">panels/patterns/osd/brushed.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/carbon.png)">panels/patterns/osd/carbon.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/concrete.png)">panels/patterns/osd/concrete.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/gradient.png)">panels/patterns/osd/gradient.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/mud.png)">panels/patterns/osd/mud.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/pixels.png)">panels/patterns/osd/pixels.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/plain.png)">panels/patterns/osd/plain.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/shadow.png)">panels/patterns/osd/shadow.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/steelplate.png)">panels/patterns/osd/steelplate.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/wallpaper.png)">panels/patterns/osd/wallpaper.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/wood.png)">panels/patterns/osd/wood.png</value>
+		<value condition="Skin.String(PanelTexture.texture,panels/patterns/wrinkles.png)">panels/patterns/osd/wrinkles.png</value>
+	</variable>
+	<expression name="OSDModernTextureOn">Skin.HasSetting(VideoOSDModernTexture) + !String.IsEmpty(Skin.String(PanelTexture.texture))</expression>
+
+	<variable name="OSDModernLogoVar">
+		<value condition="!String.IsEmpty(Player.Art(clearlogo))">$INFO[Player.Art(clearlogo)]</value>
+		<value condition="!String.IsEmpty(Player.Art(tvshow.clearlogo))">$INFO[Player.Art(tvshow.clearlogo)]</value>
+		<value>$INFO[Player.Art(artist.clearlogo)]</value>
+	</variable>
+	<variable name="OSDModernClearArtVar">
+		<value condition="!String.IsEmpty(Player.Art(clearart))">$INFO[Player.Art(clearart)]</value>
+		<value condition="!String.IsEmpty(Player.Art(tvshow.clearart))">$INFO[Player.Art(tvshow.clearart)]</value>
+		<value>$INFO[Player.Art(artist.clearart)]</value>
+	</variable>
+	<variable name="OSDModernPosterVar">
+		<value condition="!String.IsEmpty(Player.Art(poster))">$INFO[Player.Art(poster)]</value>
+		<value condition="!String.IsEmpty(Player.Art(tvshow.poster))">$INFO[Player.Art(tvshow.poster)]</value>
+		<value>$INFO[Player.Art(thumb)]</value>
+	</variable>
+	<variable name="OSDModernThumbVar">
+		<value condition="!String.IsEmpty(Player.Art(thumb))">$INFO[Player.Art(thumb)]</value>
+		<value condition="!String.IsEmpty(Player.Art(fanart))">$INFO[Player.Art(fanart)]</value>
+		<value>$INFO[Player.Icon]</value>
+	</variable>
+	<variable name="OSDModernTitleVar">
+		<value condition="VideoPlayer.Content(livetv)">$INFO[VideoPlayer.ChannelName]</value>
+		<value condition="VideoPlayer.Content(episodes) + !String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]</value>
+		<value condition="!String.IsEmpty(VideoPlayer.Artist)">$INFO[VideoPlayer.Artist]</value>
+		<value>$INFO[Player.Title]</value>
+	</variable>
+	<variable name="OSDModernMetaVar">
+		<value condition="!String.IsEmpty(Player.SeekStepSize)">$LOCALIZE[773] $INFO[Player.SeekStepSize]</value>
+		<value condition="VideoPlayer.Content(livetv)">$INFO[Player.Title]$INFO[VideoPlayer.Genre,  ·  ,]</value>
+		<value condition="VideoPlayer.Content(episodes) + Integer.IsGreater(Player.ChapterCount,0)">$INFO[VideoPlayer.Season,S,]$INFO[VideoPlayer.Episode,  ·  E,]$INFO[Player.Title,  ·  ,]$INFO[Player.Chapter,  ·  $LOCALIZE[21396] ,]$INFO[Player.ChapterCount, / ,]</value>
+		<value condition="VideoPlayer.Content(episodes)">$INFO[VideoPlayer.Season,S,]$INFO[VideoPlayer.Episode,  ·  E,]$INFO[Player.Title,  ·  ,]</value>
+		<value condition="!String.IsEmpty(VideoPlayer.Artist)">$INFO[Player.Title]$INFO[VideoPlayer.Album,  ·  ,]$INFO[VideoPlayer.Year,  ·  ,]</value>
+		<value condition="Skin.HasSetting(VideoOSDDisableGenreInfo) + Integer.IsGreater(Player.ChapterCount,0)">$INFO[VideoPlayer.Year]$INFO[Player.Chapter,  ·  $LOCALIZE[21396] ,]$INFO[Player.ChapterCount, / ,]</value>
+		<value condition="Skin.HasSetting(VideoOSDDisableGenreInfo)">$INFO[VideoPlayer.Year]</value>
+		<value condition="Integer.IsGreater(Player.ChapterCount,0)">$INFO[VideoPlayer.Year]$INFO[VideoPlayer.Genre,  ·  ,]$INFO[Player.Chapter,  ·  $LOCALIZE[21396] ,]$INFO[Player.ChapterCount, / ,]</value>
+		<value>$INFO[VideoPlayer.Year]$INFO[VideoPlayer.Genre,  ·  ,]</value>
+	</variable>
+	<variable name="OSDModernElapsedVar">
+		<value condition="VideoPlayer.Content(livetv)">$INFO[PVR.EpgEventElapsedTime]</value>
+		<value>$INFO[Player.Time]</value>
+	</variable>
+	<variable name="OSDModernRemainVar">
+		<value condition="VideoPlayer.Content(livetv)">$INFO[PVR.EpgEventRemainingTime,-,]$INFO[VideoPlayer.EndTime,  ·  $LOCALIZE[31677] ,]</value>
+		<value>$INFO[Player.TimeRemaining,-,]$INFO[Player.FinishTime,  ·  $LOCALIZE[31677] ,]</value>
+	</variable>
+
+	<!-- Captions above the focused capsule (always on in Modern: the glyphs alone are not obvious). Transport values are the same as
+	     OSDHelpTextVar's, without its "Show all transport tooltips" condition; the rest falls through to OSDHelpTextVar. -->
+	<variable name="OSDModernHintVar">
+		<value condition="Control.HasFocus(201)">$LOCALIZE[19029] $LOCALIZE[31452]</value>
+		<value condition="Control.HasFocus(202)">$LOCALIZE[19029] $LOCALIZE[31539]</value>
+		<value condition="Control.HasFocus(203)">$LOCALIZE[210]</value>
+		<value condition="Control.HasFocus(204)">$LOCALIZE[31199]</value>
+		<value condition="Control.HasFocus(205)">$LOCALIZE[31536]</value>
+		<value condition="Control.HasFocus(206) + Player.Paused">$LOCALIZE[208]</value>
+		<value condition="Control.HasFocus(206)">$LOCALIZE[31535]</value>
+		<value condition="Control.HasFocus(208)">$LOCALIZE[31198]</value>
+		<value condition="Control.HasFocus(209)">$LOCALIZE[209]</value>
+		<value condition="Control.HasFocus(210)">$LOCALIZE[264]</value>
+		<value condition="Control.HasFocus(212)">$LOCALIZE[31678]</value>
+		<value>$VAR[OSDHelpTextVar]</value>
+	</variable>
+
+	<!-- Game OSD captions (2026-10-06) -->
+	<variable name="OSDModernGameHintVar">
+		<value condition="Control.HasFocus(101)">$LOCALIZE[35226]</value>
+		<value condition="Control.HasFocus(102)">$LOCALIZE[35050]</value>
+		<value condition="Control.HasFocus(103)">$LOCALIZE[13376]</value>
+		<value condition="Control.HasFocus(201)">$LOCALIZE[31536]</value>
+		<value condition="Control.HasFocus(202) + Player.Paused">$LOCALIZE[208]</value>
+		<value condition="Control.HasFocus(202)">$LOCALIZE[31535]</value>
+		<value condition="Control.HasFocus(203)">$LOCALIZE[13007]</value>
+		<value condition="Control.HasFocus(301)">$LOCALIZE[35225]</value>
+		<value condition="Control.HasFocus(302)">$LOCALIZE[35233]</value>
+		<value condition="Control.HasFocus(303)">$LOCALIZE[35227]</value>
+	</variable>
+
+	<!-- settings row values -->
+	<variable name="OSDModernTextureLabelVar">
+		<value condition="Skin.HasSetting(VideoOSDModernTexture)">$LOCALIZE[31674]</value>
+		<value>$LOCALIZE[31673]</value>
+	</variable>
+	<variable name="OSDModernAccentLabelVar">
+		<value condition="Skin.String(VideoOSDModernAccent,global)">$LOCALIZE[31751]</value>
+		<value condition="Skin.String(VideoOSDModernAccent,art)">$LOCALIZE[31634]</value>
+		<value>$LOCALIZE[31635]</value>
+	</variable>
+	<variable name="OSDModernIconLabelVar">
+		<value condition="Skin.HasSetting(VideoOSDModernIconAccent)">$LOCALIZE[31633]</value>
+		<value>$LOCALIZE[31676]</value>
+	</variable>
+
+	<!-- ============================== VideoOSD pieces ============================== -->
+	<!-- One button overlay: put it right after the Classic button (or after its state image, e.g. 207) inside the grouplist.
+	     visible = the button's own visibility. big = the play button (larger dot + faint disc). -->
+	<include name="OSDModernButton">
+		<param name="visible">true</param>
+		<param name="glyphcolor">$VAR[OSDModernGlyphVar]</param>
+		<param name="dot">64</param>
+		<param name="dotpos">28</param>
+		<param name="glyph">40</param>
+		<param name="glyphpos">40</param>
+		<param name="disc">false</param>
+		<definition>
+			<control type="group" id="9$PARAM[id]">
+				<visible>$EXP[OSDModern] + [$PARAM[visible]]</visible>
+				<left>-110</left>
+				<width>90</width>
+				<height>120</height>
+				<control type="image">
+					<left>20</left>
+					<top>12</top>
+					<width>80</width>
+					<height>96</height>
+					<texture colordiffuse="$VAR[ModernGlass9EVar]">colors/white.png</texture>
+				</control>
+				<control type="image">
+					<visible>$EXP[OSDModernTextureOn]</visible>
+					<left>20</left>
+					<top>12</top>
+					<width>80</width>
+					<height>96</height>
+					<texture colordiffuse="$VAR[PanelTextureColorVar]">$VAR[OSDModernPatternVar]</texture>
+				</control>
+				<control type="image">
+					<visible>$PARAM[disc] + !Control.HasFocus($PARAM[id])</visible>
+					<left>$PARAM[dotpos]</left>
+					<top>$PARAM[dotpos]</top>
+					<width>$PARAM[dot]</width>
+					<height>$PARAM[dot]</height>
+					<texture colordiffuse="24FFFFFF">buttons/modern-osd-dot.png</texture>
+				</control>
+				<control type="image">
+					<visible>Control.HasFocus($PARAM[id])</visible>
+					<left>$PARAM[dotpos]</left>
+					<top>$PARAM[dotpos]</top>
+					<width>$PARAM[dot]</width>
+					<height>$PARAM[dot]</height>
+					<texture colordiffuse="$VAR[OSDModernAccentVar]">buttons/modern-osd-dot.png</texture>
+				</control>
+				<control type="image">
+					<visible>!Control.HasFocus($PARAM[id])</visible>
+					<left>$PARAM[glyphpos]</left>
+					<top>$PARAM[glyphpos]</top>
+					<width>$PARAM[glyph]</width>
+					<height>$PARAM[glyph]</height>
+					<texture colordiffuse="$PARAM[glyphcolor]">$PARAM[texture]</texture>
+				</control>
+				<control type="image">
+					<visible>Control.HasFocus($PARAM[id])</visible>
+					<left>$PARAM[glyphpos]</left>
+					<top>$PARAM[glyphpos]</top>
+					<width>$PARAM[glyph]</width>
+					<height>$PARAM[glyph]</height>
+					<texture colordiffuse="FF121212">$PARAM[texture]</texture>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<!-- Capsule end: side l / r. width = the grouplist item width, left = where the 53px cap sits in it.
+	     Buttons advance 80 and their slice covers 20..100 of the 120 button. Centre row: l (58, 15), r (58, 20).
+	     Left row adds the 96 screen margin (139, 96); right row (169, 20). -->
+	<include name="OSDModernCap">
+		<param name="align">right</param>
+		<param name="capid" />
+		<definition>
+			<control type="group" id="$PARAM[capid]">
+				<visible>$EXP[OSDModern]</visible>
+				<width>$PARAM[width]</width>
+				<height>120</height>
+				<control type="image">
+					<left>$PARAM[left]</left>
+					<top>12</top>
+					<width>53</width>
+					<height>96</height>
+					<texture colordiffuse="$VAR[ModernGlass9EVar]">buttons/modern-osd-cap$PARAM[side].png</texture>
+				</control>
+				<control type="image">
+					<visible>$EXP[OSDModernTextureOn]</visible>
+					<left>$PARAM[left]</left>
+					<top>12</top>
+					<width>53</width>
+					<height>96</height>
+					<aspectratio align="$PARAM[align]" scalediffuse="false">scale</aspectratio>
+					<texture colordiffuse="$VAR[PanelTextureColorVar]" diffuse="buttons/modern-osd-cap$PARAM[side].png">$VAR[OSDModernPatternVar]</texture>
+				</control>
+			</control>
+		</definition>
+	</include>
+
+	<!-- Inside VideoOSD's main group (top 870): top clock. (A back light was tried and dropped on 2026-10-05: too distracting.) -->
+	<include name="OSDModernUnder">
+		<control type="group">
+			<visible>$EXP[OSDModern]</visible>
+			<control type="group">
+				<visible>![!Skin.String(VideoOSDMediaFlags,off) + [Player.ShowInfo | Skin.String(VideoOSDMediaFlags,persistant)]]</visible>
+				<control type="image">
+					<top>-870</top>
+					<width>1920</width>
+					<height>220</height>
+					<texture flipy="true" colordiffuse="99FFFFFF">panels/background-gradient.png</texture>
+				</control>
+				<control type="label">
+					<top>-834</top>
+					<right>96</right>
+					<width>400</width>
+					<height>50</height>
+					<align>right</align>
+					<aligny>center</aligny>
+					<font>Font30_Cond_Bold</font>
+					<textcolor>$VAR[ModernTextDDVar]</textcolor>
+					<label>$INFO[System.Time]</label>
+				</control>
+			</control>
+		</control>
+	</include>
+
+	<!-- Hints: one caption above the capsule that has focus (left-aligned / centred / right-aligned). A caption can't sit over the exact
+	     button: grouplists clip their children. VideoOSD main group coords (top 870): caption at abs y 866. The Classic tooltip label
+	     (VideoOSDToolTipsMaster) stays Classic only. -->
+	<include name="OSDModernHelp">
+		<control type="group">
+			<visible>$EXP[OSDModern]</visible>
+			<top>-4</top>
+			<control type="label">
+				<visible>ControlGroup(1000).HasFocus</visible>
+				<left>100</left>
+				<width>700</width>
+				<height>30</height>
+				<aligny>center</aligny>
+				<font>Font21_Cond_Bold</font>
+				<textcolor>$VAR[ModernSubB3Var]</textcolor>
+				<shadowcolor>66000000</shadowcolor>
+				<label>$VAR[OSDModernHintVar]</label>
+			</control>
+			<control type="label">
+				<visible>ControlGroup(2000).HasFocus</visible>
+				<left>560</left>
+				<width>800</width>
+				<height>30</height>
+				<align>center</align>
+				<aligny>center</aligny>
+				<font>Font21_Cond_Bold</font>
+				<textcolor>$VAR[ModernSubB3Var]</textcolor>
+				<shadowcolor>66000000</shadowcolor>
+				<label>$VAR[OSDModernHintVar]</label>
+			</control>
+			<control type="label">
+				<visible>ControlGroup(3000).HasFocus</visible>
+				<right>100</right>
+				<width>700</width>
+				<height>30</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>Font21_Cond_Bold</font>
+				<textcolor>$VAR[ModernSubB3Var]</textcolor>
+				<shadowcolor>66000000</shadowcolor>
+				<label>$VAR[OSDModernHintVar]</label>
+			</control>
+		</control>
+	</include>
+
+	<!-- Seek line nib for VideoOSD (group 6000, abs top 993): mouse seek always, bigger nib + accent ring while 87 has focus -->
+	<include name="OSDModernSliders">
+		<control type="group">
+			<visible>$EXP[OSDModern]</visible>
+			<left>96</left>
+			<top>14</top>
+			<width>1728</width>
+			<height>32</height>
+			<control type="slider">
+				<visible>!VideoPlayer.HasEpg</visible>
+				<width>1728</width>
+				<height>32</height>
+				<texturesliderbar colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</texturesliderbar>
+				<textureslidernib colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</textureslidernib>
+				<textureslidernibfocus colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</textureslidernibfocus>
+				<info>Player.Progress</info>
+				<action>seek</action>
+			</control>
+			<control type="slider">
+				<visible>Control.HasFocus(87) + !VideoPlayer.HasEpg</visible>
+				<width>1728</width>
+				<height>32</height>
+				<texturesliderbar colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</texturesliderbar>
+				<textureslidernib colordiffuse="$VAR[OSDModernAccentVar]">buttons/modern-osd-nibring.png</textureslidernib>
+				<textureslidernibfocus colordiffuse="$VAR[OSDModernAccentVar]">buttons/modern-osd-nibring.png</textureslidernibfocus>
+				<info>Player.Progress</info>
+			</control>
+			<control type="slider">
+				<visible>Control.HasFocus(87) + !VideoPlayer.HasEpg</visible>
+				<width>1728</width>
+				<height>32</height>
+				<texturesliderbar colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</texturesliderbar>
+				<textureslidernib>buttons/modern-osd-nibfocus.png</textureslidernib>
+				<textureslidernibfocus>buttons/modern-osd-nibfocus.png</textureslidernibfocus>
+				<info>Player.Progress</info>
+			</control>
+			<control type="slider">
+				<visible>Control.HasFocus(87) + VideoPlayer.HasEpg</visible>
+				<width>1728</width>
+				<height>32</height>
+				<texturesliderbar colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</texturesliderbar>
+				<textureslidernib colordiffuse="$VAR[OSDModernAccentVar]">buttons/modern-osd-nibring.png</textureslidernib>
+				<textureslidernibfocus colordiffuse="$VAR[OSDModernAccentVar]">buttons/modern-osd-nibring.png</textureslidernibfocus>
+				<info>PVR.EpgEventProgress</info>
+			</control>
+			<!-- elapsed time in the accent while the seek line has focus (drawn over DialogSeekBar's white copy; Control.HasFocus
+			     only sees VideoOSD's focus from inside VideoOSD) -->
+			<control type="label">
+				<visible>Control.HasFocus(87)</visible>
+				<top>27</top>
+				<width>600</width>
+				<height>36</height>
+				<aligny>center</aligny>
+				<font>Font28_Cond</font>
+				<textcolor>$VAR[OSDModernAccentVar]</textcolor>
+				<label>$VAR[OSDModernElapsedVar]</label>
+			</control>
+		</control>
+	</include>
+
+	<!-- ============================== DialogSeekBar pieces ============================== -->
+	<!-- Scrim (two background-gradients) + seek line + times. Sits in DialogSeekBar's main group. -->
+	<include name="OSDModernSeekLine">
+		<control type="group">
+			<visible>$EXP[OSDModern]</visible>
+			<control type="group">
+				<visible>!$EXP[OSDModernInfoShown] | String.IsEqual(Window(home).Property(CustomSelectGroup),$LOCALIZE[13395])</visible>
+				<include>AnimationVisibleFade</include>
+				<control type="image">
+					<top>620</top>
+					<width>1920</width>
+					<height>460</height>
+					<texture>panels/background-gradient.png</texture>
+				</control>
+				<control type="image">
+					<top>780</top>
+					<width>1920</width>
+					<height>300</height>
+					<texture>panels/background-gradient.png</texture>
+				</control>
+			</control>
+			<control type="group">
+				<visible>$EXP[OSDModernInfoShown] + !String.IsEqual(Window(home).Property(CustomSelectGroup),$LOCALIZE[13395])</visible>
+				<include>AnimationVisibleFade</include>
+				<control type="image">
+					<top>400</top>
+					<width>1920</width>
+					<height>680</height>
+					<texture>panels/background-gradient.png</texture>
+				</control>
+				<control type="image">
+					<top>600</top>
+					<width>1920</width>
+					<height>480</height>
+					<texture>panels/background-gradient.png</texture>
+				</control>
+			</control>
+			<!-- the line: track, cache, progress, cuts, chapters (gaps), resting nib -->
+			<control type="group">
+				<left>96</left>
+				<top>1020</top>
+				<width>1728</width>
+				<height>6</height>
+				<control type="image">
+					<width>1728</width>
+					<height>6</height>
+					<texture colordiffuse="38FFFFFF" border="4">buttons/modern-osd-line.png</texture>
+				</control>
+				<control type="progress">
+					<visible>!VideoPlayer.Content(livetv)</visible>
+					<info>Player.ProgressCache</info>
+					<width>1728</width>
+					<height>6</height>
+					<texturebg colordiffuse="01FFFFFF" border="4">buttons/modern-osd-line.png</texturebg>
+					<lefttexture />
+					<righttexture />
+					<overlaytexture />
+					<midtexture colordiffuse="30FFFFFF" border="4">buttons/modern-osd-line.png</midtexture>
+				</control>
+				<control type="progress">
+					<visible>VideoPlayer.HasEpg</visible>
+					<info>PVR.EpgEventProgress</info>
+					<width>1728</width>
+					<height>6</height>
+					<texturebg colordiffuse="01FFFFFF" border="4">buttons/modern-osd-line.png</texturebg>
+					<lefttexture />
+					<righttexture />
+					<overlaytexture />
+					<midtexture colordiffuse="$VAR[OSDModernAccentVar]" border="4">buttons/modern-osd-line.png</midtexture>
+				</control>
+				<control type="progress">
+					<visible>!VideoPlayer.HasEpg + !Player.ChannelPreviewActive</visible>
+					<info>Player.Progress</info>
+					<width>1728</width>
+					<height>6</height>
+					<texturebg colordiffuse="01FFFFFF" border="4">buttons/modern-osd-line.png</texturebg>
+					<lefttexture />
+					<righttexture />
+					<overlaytexture />
+					<midtexture colordiffuse="$VAR[OSDModernAccentVar]" border="4">buttons/modern-osd-line.png</midtexture>
+				</control>
+				<control type="ranges">
+					<width>1728</width>
+					<height>6</height>
+					<texturebg colordiffuse="01FFFFFF" border="4">buttons/modern-osd-line.png</texturebg>
+					<midtexture colordiffuse="FFBC544B">colors/white.png</midtexture>
+					<info>Player.Editlist</info>
+				</control>
+				<control type="ranges">
+					<width>1728</width>
+					<height>6</height>
+					<texturebg colordiffuse="01FFFFFF" border="4">buttons/modern-osd-line.png</texturebg>
+					<righttexture colordiffuse="B3000000">buttons/chapter.png</righttexture>
+					<info>Player.Chapters</info>
+				</control>
+				<control type="slider">
+					<visible>Player.SeekEnabled + !VideoPlayer.HasEpg + !Player.ChannelPreviewActive</visible>
+					<top>-13</top>
+					<width>1728</width>
+					<height>32</height>
+					<texturesliderbar colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</texturesliderbar>
+					<textureslidernib>buttons/modern-osd-nib.png</textureslidernib>
+					<textureslidernibfocus>buttons/modern-osd-nib.png</textureslidernibfocus>
+					<info>Player.Progress</info>
+				</control>
+				<control type="slider">
+					<visible>Player.SeekEnabled + VideoPlayer.HasEpg + !Player.ChannelPreviewActive</visible>
+					<top>-13</top>
+					<width>1728</width>
+					<height>32</height>
+					<texturesliderbar colordiffuse="01FFFFFF">buttons/modern-osd-nib.png</texturesliderbar>
+					<textureslidernib>buttons/modern-osd-nib.png</textureslidernib>
+					<textureslidernibfocus>buttons/modern-osd-nib.png</textureslidernibfocus>
+					<info>PVR.EpgEventProgress</info>
+				</control>
+			</control>
+			<control type="label">
+				<left>96</left>
+				<top>1034</top>
+				<width>600</width>
+				<height>36</height>
+				<aligny>center</aligny>
+				<font>Font28_Cond</font>
+				<textcolor>$VAR[ModernSubCCVar]</textcolor>
+				<label>$VAR[OSDModernElapsedVar]</label>
+			</control>
+			<control type="label">
+				<right>96</right>
+				<top>1034</top>
+				<width>800</width>
+				<height>36</height>
+				<align>right</align>
+				<aligny>center</aligny>
+				<font>Font28_Cond</font>
+				<textcolor>$VAR[ModernSub99Var]</textcolor>
+				<label>$VAR[OSDModernRemainVar]</label>
+			</control>
+		</control>
+	</include>
+
+	<!-- Clear art (Classic's VideoOSDDisableClearArt setting) / else logo / else title, + accent meta line, bottom left;
+	     slides up with the OSD like the Classic clear art. All three sit on the same bottom edge (y 940). -->
+	<include name="OSDModernTitleBlock">
+		<control type="group">
+			<visible>$EXP[OSDModern] + !$EXP[OSDModernInfoShown] + !String.IsEqual(Window(home).Property(CustomSelectGroup),$LOCALIZE[13395])</visible>
+			<animation effect="fade" time="200" condition="$EXP[MotionNotStill]">Visible</animation>
+			<animation effect="fade" end="0" time="200" condition="$EXP[MotionNotStill]">Hidden</animation>
+			<animation effect="slide" end="0,-150" time="480" tween="sine" easing="out" condition="[Window.IsActive(videoosd) + !Window.IsActive(1111)] + $EXP[MotionFull]">Conditional</animation>
+			<animation type="Conditional" condition="[Window.IsActive(videoosd) + !Window.IsActive(1111)] + $EXP[MotionReduced]"><effect type="slide" end="0,-150" tween="sine" easing="out" time="1" /></animation>
+			<animation type="Conditional" condition="[Window.IsActive(videoosd) + !Window.IsActive(1111)] + $EXP[MotionStill]"><effect type="slide" end="0,-150" tween="sine" easing="out" time="1" /></animation>
+			<control type="image">
+				<visible>$EXP[OSDModernHasClearArt]</visible>
+				<left>96</left>
+				<top>715</top>
+				<width>400</width>
+				<height>225</height>
+				<aspectratio align="left" aligny="bottom">keep</aspectratio>
+				<fadetime>200</fadetime>
+				<texture background="true">$VAR[OSDModernClearArtVar]</texture>
+			</control>
+			<control type="image">
+				<visible>$EXP[OSDModernHasLogo] + !$EXP[OSDModernHasClearArt]</visible>
+				<left>96</left>
+				<top>830</top>
+				<width>640</width>
+				<height>110</height>
+				<aspectratio align="left" aligny="bottom">keep</aspectratio>
+				<fadetime>200</fadetime>
+				<texture background="true">$VAR[OSDModernLogoVar]</texture>
+			</control>
+			<control type="label">
+				<visible>!$EXP[OSDModernHasLogo] + !$EXP[OSDModernHasClearArt]</visible>
+				<left>96</left>
+				<top>840</top>
+				<width>1500</width>
+				<height>100</height>
+				<aligny>center</aligny>
+				<font>Font_Modern_Focus</font>
+				<textcolor>$VAR[ModernTextFFVar]</textcolor>
+				<shadowcolor>66000000</shadowcolor>
+				<label>$VAR[OSDModernTitleVar]</label>
+			</control>
+			<control type="label">
+				<left>98</left>
+				<top>944</top>
+				<width>1400</width>
+				<height>40</height>
+				<aligny>center</aligny>
+				<font>Font30_Cond_Bold</font>
+				<textcolor>$VAR[OSDModernAccentVar]</textcolor>
+				<shadowcolor>66000000</shadowcolor>
+				<label>$VAR[OSDModernMetaVar]</label>
+			</control>
+		</control>
+	</include>
+
+	<!-- Middle of the screen while the OSD is closed: frosted pause disc / "4x" chip (VideoOSDDisableSeekIcon still turns it off) -->
+	<include name="OSDModernCentre">
+		<control type="group">
+			<visible>$EXP[OSDModern] + !Skin.HasSetting(VideoOSDDisableSeekIcon) + !Player.Caching + !Window.IsActive(videoosd)</visible>
+			<include>AnimationVisibleFade</include>
+			<control type="group">
+				<visible>Player.Paused + !Player.Forwarding + !Player.Rewinding</visible>
+				<left>894</left>
+				<top>474</top>
+				<control type="image">
+					<width>132</width>
+					<height>132</height>
+					<texture colordiffuse="$VAR[ModernGlass8CVar]">buttons/modern-osd-dot.png</texture>
+				</control>
+				<control type="image">
+					<left>36</left>
+					<top>36</top>
+					<width>60</width>
+					<height>60</height>
+					<texture colordiffuse="F2FFFFFF">buttons/player/modern/pause.png</texture>
+				</control>
+			</control>
+			<control type="group">
+				<visible>Player.Forwarding | Player.Rewinding</visible>
+				<left>880</left>
+				<top>504</top>
+				<control type="image">
+					<width>160</width>
+					<height>72</height>
+					<texture colordiffuse="$VAR[ModernGlass8CVar]" border="30">buttons/modern-pill.png</texture>
+				</control>
+				<control type="image">
+					<left>26</left>
+					<top>12</top>
+					<width>48</width>
+					<height>48</height>
+					<texture colordiffuse="F2FFFFFF">$VAR[OSDModernSeekGlyphVar]</texture>
+				</control>
+				<control type="label">
+					<left>86</left>
+					<width>60</width>
+					<height>72</height>
+					<aligny>center</aligny>
+					<font>Font30_Cond_Bold</font>
+					<textcolor>$VAR[ModernTextF2Var]</textcolor>
+					<label>$VAR[VideoOSDSeekLabelVar]</label>
+				</control>
+			</control>
+		</control>
+	</include>
+
+	<!-- Info (I / persistent): art card + title + meta + 5-line plot. Flags stay at the top (Classic set, without the slab). -->
+	<include name="OSDModernInfoText">
+		<control type="group">
+			<left>$PARAM[left]</left>
+			<top>540</top>
+			<width>$PARAM[width]</width>
+			<control type="label">
+				<height>60</height>
+				<aligny>center</aligny>
+				<font>Font44_Bold</font>
+				<textcolor>$VAR[ModernTextFFVar]</textcolor>
+				<label>$VAR[OSDModernTitleVar]</label>
+			</control>
+			<control type="label">
+				<top>64</top>
+				<height>40</height>
+				<aligny>center</aligny>
+				<font>Font30_Cond_Bold</font>
+				<textcolor>$VAR[OSDModernAccentVar]</textcolor>
+				<label>$VAR[OSDModernMetaVar]</label>
+			</control>
+			<control type="textbox">
+				<top>116</top>
+				<height>177</height>
+				<font>Font26_Reg</font>
+				<textcolor>$VAR[ModernTextDDVar]</textcolor>
+				<label>$INFO[VideoPlayer.Plot]</label>
+				<autoscroll delay="8000" time="3000" repeat="10000">Skin.HasSetting(AutoScroll)</autoscroll>
+			</control>
+		</control>
+	</include>
+	<include name="OSDModernInfo">
+		<control type="group">
+			<visible>$EXP[OSDModern] + $EXP[OSDModernInfoShown] + !String.IsEqual(Window(home).Property(CustomSelectGroup),$LOCALIZE[13395])</visible>
+			<include>AnimationVisibleFade</include>
+			<control type="group">
+				<visible>VideoPlayer.Content(movies) | VideoPlayer.Content(episodes)</visible>
+				<include content="ModernArt">
+					<param name="left">96</param>
+					<param name="top">540</param>
+					<param name="width">240</param>
+					<param name="height">350</param>
+					<param name="diffuse">diffuse/rounded10-220x330.png</param>
+					<param name="aspect">keep</param>
+					<param name="scalediffuse">true</param>
+					<param name="art">$VAR[OSDModernPosterVar]</param>
+					<param name="fallback">DefaultVideo.png</param>
+					<param name="progress">false</param>
+				</include>
+				<include content="OSDModernInfoText">
+					<param name="left">376</param>
+					<param name="width">1448</param>
+				</include>
+			</control>
+			<control type="group">
+				<visible>![VideoPlayer.Content(movies) | VideoPlayer.Content(episodes)]</visible>
+				<include content="ModernArt">
+					<param name="left">96</param>
+					<param name="top">540</param>
+					<param name="width">480</param>
+					<param name="height">270</param>
+					<param name="diffuse">diffuse/rounded10-460x250.png</param>
+					<param name="art">$VAR[OSDModernThumbVar]</param>
+					<param name="fallback">DefaultVideo.png</param>
+					<param name="progress">false</param>
+				</include>
+				<include content="OSDModernInfoText">
+					<param name="left">616</param>
+					<param name="width">1208</param>
+				</include>
+			</control>
+		</control>
+	</include>
+
+	<!-- Top: soft gradient instead of the flipped PanelWide slab behind the media flags -->
+	<include name="OSDModernFlagsBack">
+		<control type="image">
+			<visible>$EXP[OSDModern]</visible>
+			<width>1920</width>
+			<height>200</height>
+			<texture flipy="true">panels/background-gradient.png</texture>
+		</control>
+	</include>
+	<!-- ============================== Music screen "Now playing" (MusicVisualisation.xml), 2026-10-06 ============================== -->
+	<!-- full width when the right-hand panel shows nothing extra (info / none), narrow when it shows next / tracks / plot -->
+	<expression name="MusicNowPlayingModernWide">[![Pvr.IsPlayingTv | Pvr.IsPlayingRadio | Player.IsInternetStream] + [String.IsEmpty(Skin.String(MusicOSDMusicInfo)) | Skin.String(MusicOSDMusicInfo,none)]] | [[Pvr.IsPlayingTv | Pvr.IsPlayingRadio | Player.IsInternetStream] + [String.IsEmpty(Skin.String(MusicOSDAudioInfo)) | Skin.String(MusicOSDAudioInfo,none)]]</expression>
+	<variable name="MusicNowPlayingModernMetaVar">
+		<value condition="Pvr.IsPlayingRadio">$INFO[MusicPlayer.ChannelName]$INFO[MusicPlayer.Genre,  ·  ,]</value>
+		<value>$INFO[MusicPlayer.Album]$INFO[MusicPlayer.Year,  ·  ,]$INFO[MusicPlayer.TrackNumber,  ·  $LOCALIZE[554] ,]</value>
+	</variable>
+	<variable name="MusicNowPlayingModernAudioVar">
+		<value>$INFO[MusicPlayer.Codec,[UPPERCASE],[/UPPERCASE]]$INFO[MusicPlayer.BitRate,  ·  , kbps]$INFO[MusicPlayer.SampleRate,  ·  , kHz]</value>
+	</variable>
+	<include name="MusicNowPlayingModern">
+		<param name="right">40</param>
+		<param name="visible">true</param>
+		<definition>
+			<control type="group">
+				<visible>$PARAM[visible]</visible>
+				<include>AnimationVisibleFade</include>
+				<left>40</left>
+				<right>$PARAM[right]</right>
+				<bottom>36</bottom>
+				<height>360</height>
+				<control type="image">
+					<texture border="20" colordiffuse="$VAR[ModernGlassD9Var]">buttons/modern-panel.png</texture>
+				</control>
+				<!-- disc: slides out from behind the cover while playing, spins like Classic -->
+				<control type="image">
+					<visible>!Skin.HasSetting(MusicOSDDisableDiscArt) + !Pvr.IsPlayingRadio + !Player.IsInternetStream</visible>
+					<left>30</left>
+					<top>30</top>
+					<width>300</width>
+					<height>300</height>
+					<aspectratio>keep</aspectratio>
+					<animation effect="slide" end="150,0" time="300" condition="[!Player.Paused] + $EXP[MotionFull]">Conditional</animation>
+					<animation type="Conditional" condition="[!Player.Paused] + $EXP[MotionReduced]"><effect type="slide" end="150,0" time="1" /></animation>
+					<animation type="Conditional" condition="[!Player.Paused] + $EXP[MotionStill]"><effect type="slide" end="150,0" time="1" /></animation>
+					<animation effect="rotate" end="-360" center="auto" time="4800" loop="true" condition="[!Player.Paused + !Player.Forwarding + !Player.Rewinding] + $EXP[MotionFull]">Conditional</animation>
+					<animation effect="rotate" end="-360" center="auto" time="800" loop="true" condition="[Player.Forwarding] + $EXP[MotionFull]">Conditional</animation>
+					<animation effect="rotate" end="360" center="auto" time="800" loop="true" condition="[Player.Rewinding] + $EXP[MotionFull]">Conditional</animation>
+					<texture diffuse="diffuse/disc.png">$VAR[NowPlayingMusicDiscArtVar]</texture>
+				</control>
+				<!-- Turntable: album cover printed on the vinyl label (same proportions as View 514: 210/500), spins with the record -->
+				<control type="group">
+					<visible>!Skin.HasSetting(MusicOSDDisableDiscArt) + !Pvr.IsPlayingRadio + !Player.IsInternetStream</visible>
+					<visible>[String.IsEqual(Window(Home).Property(NowPlayingTurntable),true) | String.IsEqual(Container.Viewmode,$LOCALIZE[31621])] + String.IsEmpty(Player.Art(discart)) + String.IsEmpty(Player.Art(album.discart))</visible>
+					<left>30</left>
+					<top>30</top>
+					<width>300</width>
+					<height>300</height>
+					<animation effect="slide" end="150,0" time="300" condition="[!Player.Paused] + $EXP[MotionFull]">Conditional</animation>
+					<animation type="Conditional" condition="[!Player.Paused] + $EXP[MotionReduced]"><effect type="slide" end="150,0" time="1" /></animation>
+					<animation type="Conditional" condition="[!Player.Paused] + $EXP[MotionStill]"><effect type="slide" end="150,0" time="1" /></animation>
+					<animation effect="rotate" end="-360" center="auto" time="4800" loop="true" condition="[!Player.Paused + !Player.Forwarding + !Player.Rewinding] + $EXP[MotionFull]">Conditional</animation>
+					<animation effect="rotate" end="-360" center="auto" time="800" loop="true" condition="[Player.Forwarding] + $EXP[MotionFull]">Conditional</animation>
+					<animation effect="rotate" end="360" center="auto" time="800" loop="true" condition="[Player.Rewinding] + $EXP[MotionFull]">Conditional</animation>
+					<control type="image">
+						<left>87</left>
+						<top>87</top>
+						<width>126</width>
+						<height>126</height>
+						<texture background="true" diffuse="diffuse/disc.png">$VAR[NowPlayingThumbVar]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+					</control>
+					<control type="image">
+						<left>146</left>
+						<top>146</top>
+						<width>8</width>
+						<height>8</height>
+						<texture colordiffuse="FF0E0B0C" diffuse="diffuse/disc.png">colors/white.png</texture>
+					</control>
+				</control>
+				<control type="image">
+					<left>30</left>
+					<top>30</top>
+					<width>300</width>
+					<height>300</height>
+					<fadetime>TextureFadeTime</fadetime>
+					<aspectratio scalediffuse="false">scale</aspectratio>
+					<texture diffuse="diffuse/rounded10-300x300.png" fallback="DefaultAlbumCover.png">$VAR[NowPlayingThumbVar]</texture>
+				</control>
+				<!-- text column (moves right with the disc) -->
+				<control type="group">
+					<left>370</left>
+					<right>40</right>
+					<animation effect="slide" end="150,0" time="300" condition="[!Player.Paused + !Skin.HasSetting(MusicOSDDisableDiscArt) + !Pvr.IsPlayingRadio + !Player.IsInternetStream] + $EXP[MotionFull]">Conditional</animation>
+					<animation type="Conditional" condition="[!Player.Paused + !Skin.HasSetting(MusicOSDDisableDiscArt) + !Pvr.IsPlayingRadio + !Player.IsInternetStream] + $EXP[MotionReduced]"><effect type="slide" end="150,0" time="1" /></animation>
+					<animation type="Conditional" condition="[!Player.Paused + !Skin.HasSetting(MusicOSDDisableDiscArt) + !Pvr.IsPlayingRadio + !Player.IsInternetStream] + $EXP[MotionStill]"><effect type="slide" end="150,0" time="1" /></animation>
+					<control type="label">
+						<top>34</top>
+						<right>150</right>
+						<height>32</height>
+						<font>Font_Modern_Kicker</font>
+						<textcolor>$VAR[OSDModernAccentVar]</textcolor>
+						<label>$INFO[MusicPlayer.Artist]</label>
+					</control>
+					<control type="label">
+						<top>66</top>
+						<right>150</right>
+						<height>62</height>
+						<font>Font44_Bold</font>
+						<textcolor>$VAR[ModernTextFFVar]</textcolor>
+						<scroll>true</scroll>
+						<label>$INFO[Player.Title]</label>
+					</control>
+					<control type="label">
+						<top>130</top>
+						<right>150</right>
+						<height>40</height>
+						<font>Font28_Reg</font>
+						<textcolor>$VAR[ModernSubB3Var]</textcolor>
+						<label>$VAR[MusicNowPlayingModernMetaVar]</label>
+					</control>
+					<control type="grouplist">
+						<top>190</top>
+						<right>150</right>
+						<height>34</height>
+						<orientation>horizontal</orientation>
+						<itemgap>22</itemgap>
+						<control type="label">
+							<width>auto</width>
+							<height>34</height>
+							<font>Font23_Bold_Caps</font>
+							<textcolor>$VAR[OSDModernAccentVar]</textcolor>
+							<label>$VAR[NowPlayingStatusVar]</label>
+						</control>
+						<control type="label">
+							<width>auto</width>
+							<height>34</height>
+							<font>Font23_Reg</font>
+							<textcolor>$VAR[ModernSub99Var]</textcolor>
+							<label>$VAR[MusicNowPlayingModernAudioVar]</label>
+						</control>
+					</control>
+					<!-- progress line + times -->
+					<control type="group">
+						<visible>!String.IsEmpty(MusicPlayer.Duration)</visible>
+						<top>262</top>
+						<right>150</right>
+						<control type="image">
+							<height>6</height>
+							<texture colordiffuse="38FFFFFF" border="4">buttons/modern-osd-line.png</texture>
+						</control>
+						<control type="progress">
+							<info>Player.Progress</info>
+							<height>6</height>
+							<texturebg colordiffuse="01FFFFFF" border="4">buttons/modern-osd-line.png</texturebg>
+							<lefttexture />
+							<righttexture />
+							<overlaytexture />
+							<midtexture colordiffuse="$VAR[OSDModernAccentVar]" border="4">buttons/modern-osd-line.png</midtexture>
+						</control>
+						<control type="label">
+							<top>18</top>
+							<height>36</height>
+							<font>Font26_Reg</font>
+							<textcolor>$VAR[ModernSubCCVar]</textcolor>
+							<label>$INFO[MusicPlayer.Time]</label>
+						</control>
+						<control type="label">
+							<top>18</top>
+							<height>36</height>
+							<align>right</align>
+							<font>Font26_Reg</font>
+							<textcolor>$VAR[ModernSub99Var]</textcolor>
+							<label>$INFO[Player.TimeRemaining,-,]$INFO[Player.FinishTime,  ·  $LOCALIZE[31677] ,]</label>
+						</control>
+					</control>
+				</control>
+			</control>
+		</definition>
+	</include>
+</includes>
