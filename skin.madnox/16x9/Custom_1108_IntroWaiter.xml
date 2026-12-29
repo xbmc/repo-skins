@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<window id="1108">
+	<!-- Intro waiter (rewritten 2026-10-08 after the boot deadlock, see Custom_1101_IntroRouter.xml).
+	     First load  (IntroStarted empty): queue PlayMedia on an AlarmClock so it runs from the message queue
+	                  after this window has rendered, never inside window init/focus handling.
+	     Fullscreen video opening unloads this window (onunload cancels the alarms); when playback ends or is
+	     stopped (Back/Stop) Kodi returns here and onload fires again with IntroStarted set -> go to 1103.
+	     Failsafe: missing/unplayable file -> fullscreen never opens -> 1103 after 6s. No focus polling. -->
+	<onload condition="String.IsEmpty(Window(Home).Property(IntroStarted))">AlarmClock(IntroPlay,PlayMedia($ESCINFO[Skin.String(IntroVideoSelectStartupValue)]),00:00:01,true,false)</onload>
+	<!-- Missing/unplayable file: Kodi's modal "failed to play" OK dialog blocks ReplaceWindow, so close it first -->
+	<onload condition="String.IsEmpty(Window(Home).Property(IntroStarted))">AlarmClock(IntroFailDialog,Dialog.Close(okdialog,true),00:00:05,true,false)</onload>
+	<onload condition="String.IsEmpty(Window(Home).Property(IntroStarted))">AlarmClock(IntroWaiterFailsafe,ReplaceWindow(1103),00:00:06,true,false)</onload>
+	<!-- Back in fullscreen only closes the window (Kodi keeps playing in the background): stop the intro too -->
+	<onload condition="!String.IsEmpty(Window(Home).Property(IntroStarted)) + Skin.HasSetting(Madnox.IntroActive) + Player.HasVideo">PlayerControl(Stop)</onload>
+	<onload condition="!String.IsEmpty(Window(Home).Property(IntroStarted))">ReplaceWindow(1103)</onload>
+
+	<onunload>CancelAlarm(IntroPlay,true)</onunload>
+	<onunload>CancelAlarm(IntroFailDialog,true)</onunload>
+	<onunload>CancelAlarm(IntroWaiterFailsafe,true)</onunload>
+
+	<controls>
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture>colors/black.png</texture>
+		</control>
+	</controls>
+</window>

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<timers>
+	<!-- Skip intro / Skip recap (roadmap item 5c, 2026-10-17): skin-only, needs named chapters (Intro, Opening, Recap,
+	     Previously...). Skin settings > Player OSD > "Skip intro / recap button" turns it off (SkipIntroDisabled). -->
+	<!-- Spoiler guard (item 13 #7): "Show anyway" lasts until you leave that episode list (another folder, Home, ...) -->
+	<timer>
+		<name>madnox_spoiler_reveal_path</name>
+		<description>Spoiler guard: remember the list a revealed episode belongs to</description>
+		<start reset="true">!String.IsEmpty(Window(Home).Property(SpoilerReveal)) + String.IsEmpty(Window(Home).Property(SpoilerRevealPath)) + Window.IsActive(videos) + !Window.IsVisible(DialogVideoInfo.xml) + !Player.HasVideo</start>
+		<stop>!String.IsEmpty(Window(Home).Property(SpoilerRevealPath)) | String.IsEmpty(Window(Home).Property(SpoilerReveal))</stop>
+		<onstart>SetProperty(SpoilerRevealPath,$INFO[Container.FolderPath],Home)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_spoiler_reveal_clear</name>
+		<description>Spoiler guard: leaving the list hides the revealed episode again</description>
+		<start reset="true">!String.IsEmpty(Window(Home).Property(SpoilerReveal)) + !Window.IsVisible(DialogVideoInfo.xml) + !Player.HasVideo + [!Window.IsActive(videos) | [!String.IsEmpty(Window(Home).Property(SpoilerRevealPath)) + !String.IsEqual(Container.FolderPath,Window(Home).Property(SpoilerRevealPath))]]</start>
+		<stop>String.IsEmpty(Window(Home).Property(SpoilerReveal))</stop>
+		<onstart>ClearProperty(SpoilerReveal,Home)</onstart>
+		<onstart>ClearProperty(SpoilerRevealPath,Home)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_collection_open</name>
+		<description>Collection completion: entering a movie set with missing films swaps to the plugin listing (owned + missing)</description>
+		<start reset="true">Window.IsActive(videos) + !String.IsEmpty(Skin.String(CollectionCompletion)) + String.StartsWith(Container.FolderPath,videodb://movies/sets/) + !String.IsEqual(Container.FolderPath,videodb://movies/sets/)</start>
+		<stop>!String.StartsWith(Container.FolderPath,videodb://movies/sets/) | String.IsEqual(Container.FolderPath,videodb://movies/sets/)</stop>
+		<onstart>RunScript(script.skin.madnox,action=collection_open,path=$INFO[Container.FolderPath])</onstart>
+	</timer>
+	<timer>
+		<name>madnox_collection_forget</name>
+		<description>Collection completion: leaving the set listing another way (Home, side menu, widget) forgets it, so reopening the set shows it instead of bouncing to the Sets wall</description>
+		<start reset="true">!String.IsEmpty(Window(Home).Property(madnox.cc.open)) + !Player.HasVideo + !Window.IsVisible(DialogVideoInfo.xml) + [!Window.IsActive(videos) | [!String.StartsWith(Container.FolderPath,videodb://movies/sets/) + !String.StartsWith(Container.FolderPath,plugin://script.skin.madnox/)]]</start>
+		<stop>String.IsEmpty(Window(Home).Property(madnox.cc.open))</stop>
+		<onstart>ClearProperty(madnox.cc.open,Home)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_skipchapter</name>
+		<description>Show the Skip intro / recap pill during intro and recap chapters</description>
+		<start reset="true">Player.HasVideo + !Skin.HasSetting(SkipIntroDisabled) + Window.IsActive(fullscreenvideo) + [String.Contains(Player.ChapterName,intro) | String.Contains(Player.ChapterName,opening) | String.Contains(Player.ChapterName,recap) | String.Contains(Player.ChapterName,previously)]</start>
+		<stop>!Player.HasVideo | ![String.Contains(Player.ChapterName,intro) | String.Contains(Player.ChapterName,opening) | String.Contains(Player.ChapterName,recap) | String.Contains(Player.ChapterName,previously)]</stop>
+		<onstart>ActivateWindow(1135)</onstart>
+		<onstop>Dialog.Close(1135)</onstop>
+	</timer>
+	<!-- First-visit tips (open item 13 #12, 2026-11-07): one timer per screen; opens Custom_1141_FirstVisitTip.xml once
+	     (its onload sets Skin.String Tip.<Key>). Off = Skin.HasSetting(TipsOff). Never during setup wizard, video or Showcase. -->
+	<timer>
+		<name>madnox_tip_hub</name>
+		<description>First-visit tip: Hub</description>
+		<start reset="true">Window.IsActive(1136) + String.IsEmpty(Skin.String(Tip.Hub)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.Hub)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,hub,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_tip_cinema</name>
+		<description>First-visit tip: Cinema</description>
+		<start reset="true">Window.IsActive(1111) + Control.IsVisible(9170) + String.IsEmpty(Skin.String(Tip.Cinema)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.Cinema)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,cinema,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_tip_looks</name>
+		<description>First-visit tip: Looks</description>
+		<start reset="true">Window.IsActive(Custom_1140_LookManager.xml) + String.IsEmpty(Skin.String(Tip.Looks)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.Looks)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,looks,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_tip_autodim</name>
+		<description>First-visit tip: AutoDim</description>
+		<start reset="true">Window.IsActive(skinsettings) + Control.HasFocus(861) + String.IsEmpty(Skin.String(Tip.AutoDim)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.AutoDim)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,autodim,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_tip_pinned</name>
+		<description>First-visit tip: Pinned</description>
+		<start reset="true">Window.IsActive(skinsettings) + Container(7000).HasFocus(10) + String.IsEmpty(Skin.String(Tip.Pinned)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.Pinned)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,pinned,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_tip_search</name>
+		<description>First-visit tip: Search</description>
+		<start reset="true">Window.IsActive(skinsettings) + Control.HasFocus(7020) + String.IsEmpty(Skin.String(Tip.Search)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.Search)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,search,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_tip_health</name>
+		<description>First-visit tip: Health</description>
+		<start reset="true">Window.IsActive(script-madnox-libraryhealth.xml) + String.IsEmpty(Skin.String(Tip.Health)) + Skin.HasSetting(Madnox.SetupDone) + !Skin.HasSetting(TipsOff) + !Player.HasVideo + !Window.IsVisible(1141) + !Window.IsActive(1134) + !Window.IsVisible(1137)</start>
+		<stop>!String.IsEmpty(Skin.String(Tip.Health)) | Window.IsVisible(1141)</stop>
+		<onstart>SetProperty(TipKey,health,home)</onstart>
+		<onstart>ActivateWindow(1141)</onstart>
+	</timer>
+	<!-- Kids mode (item 13 #9, 2026-11-09): blocked screens ask for the PIN (unlocked until Home); any Videos folder
+	     that is not one of the two kids playlists (or a show's seasons/episodes opened from one) bounces to them. -->
+	<timer>
+		<name>madnox_kids_gate</name>
+		<start reset="true">Skin.HasSetting(KidsMode) + String.IsEmpty(Window(Home).Property(KidsUnlock)) + [Window.IsActive(settings) | Window.IsActive(skinsettings) | Window.IsActive(systemsettings) | Window.IsActive(servicesettings) | Window.IsActive(pvrsettings) | Window.IsActive(playersettings) | Window.IsActive(mediasettings) | Window.IsActive(interfacesettings) | Window.IsActive(appearancesettings) | Window.IsActive(profiles) | Window.IsActive(systeminfo) | Window.IsActive(filemanager) | Window.IsActive(addonbrowser) | Window.IsActive(eventlog) | Window.IsActive(programs) | Window.IsActive(pictures) | Window.IsActive(games) | Window.IsActive(1112) | [Window.IsActive(music) + String.IsEqual(Skin.String(KidsMenu),nomusic)]]</start>
+		<stop>!String.IsEmpty(Window(Home).Property(KidsUnlock)) | ![Window.IsActive(settings) | Window.IsActive(skinsettings) | Window.IsActive(systemsettings) | Window.IsActive(servicesettings) | Window.IsActive(pvrsettings) | Window.IsActive(playersettings) | Window.IsActive(mediasettings) | Window.IsActive(interfacesettings) | Window.IsActive(appearancesettings) | Window.IsActive(profiles) | Window.IsActive(systeminfo) | Window.IsActive(filemanager) | Window.IsActive(addonbrowser) | Window.IsActive(eventlog) | Window.IsActive(programs) | Window.IsActive(pictures) | Window.IsActive(games) | Window.IsActive(1112) | [Window.IsActive(music) + String.IsEqual(Skin.String(KidsMenu),nomusic)]]</stop>
+		<onstart>RunScript(script.skin.madnox,action=kids_gate)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_kids_relock</name>
+		<start reset="true">Skin.HasSetting(KidsMode) + !String.IsEmpty(Window(Home).Property(KidsUnlock)) + Window.IsActive(home) + !System.HasActiveModalDialog + !Window.IsVisible(skinsettings) + !Window.IsVisible(settings)</start>
+		<stop>String.IsEmpty(Window(Home).Property(KidsUnlock))</stop>
+		<onstart>ClearProperty(KidsUnlock,home)</onstart>
+	</timer>
+	<timer>
+		<name>madnox_kids_redirect</name>
+		<start reset="true">Skin.HasSetting(KidsMode) + String.IsEmpty(Window(Home).Property(KidsUnlock)) + Window.IsActive(videos) + !Container.IsUpdating + !Window.IsVisible(DialogVideoInfo.xml) + !Player.HasVideo + ![String.Contains(Container.FolderPath,madnox_kids) | Container.Content(seasons) | Container.Content(episodes) | String.IsEmpty(Container.FolderPath)]</start>
+		<stop>[String.Contains(Container.FolderPath,madnox_kids) | Container.Content(seasons) | Container.Content(episodes) | String.IsEmpty(Container.FolderPath)] | !Window.IsActive(videos)</stop>
+		<onstart>RunScript(script.skin.madnox,action=kids_redirect,path=$INFO[Container.FolderPath])</onstart>
+	</timer>
+	<timer>
+		<name>madnox_kids_contextmenu</name>
+		<start reset="true">Skin.HasSetting(KidsMode) + String.IsEmpty(Window(Home).Property(KidsUnlock)) + Window.IsVisible(contextmenu)</start>
+		<stop>!Window.IsVisible(contextmenu)</stop>
+		<onstart>Dialog.Close(contextmenu,true)</onstart>
+	</timer>
+	<!-- Kids mode: after a video library scan, add any rating value the kids playlists don't know yet (writes nothing if unchanged) -->
+	<timer>
+		<name>madnox_kids_refresh</name>
+		<start reset="true">Skin.HasSetting(KidsMode) + Library.IsScanningVideo</start>
+		<stop>!Library.IsScanningVideo</stop>
+		<onstop>RunScript(script.skin.madnox,action=kids_refresh)</onstop>
+	</timer>
+	<!-- Kids mode: info dialog > Settings (window 1111, group 31330 = Cinema mode switches etc.) asks for the PIN;
+	     a wrong PIN closes just that pop-up. The Skin settings route is already covered by madnox_kids_gate. -->
+	<timer>
+		<name>madnox_kids_infosettings</name>
+		<start reset="true">Skin.HasSetting(KidsMode) + String.IsEmpty(Window(Home).Property(KidsUnlock)) + Window.IsVisible(1111) + String.IsEqual(Window(home).Property(CustomSelectGroup),$LOCALIZE[31330])</start>
+		<stop>!String.IsEmpty(Window(Home).Property(KidsUnlock)) | !Window.IsVisible(1111)</stop>
+		<onstart>RunScript(script.skin.madnox,action=kids_gate,close=1111)</onstart>
+	</timer>
+	<!-- Moon phase: illumination %, phase name and next full/new moon, computed locally (moon_phase.py) -->
+	<timer>
+		<name>madnox_moon</name>
+		<start reset="true">Window.IsActive(weather)</start>
+		<stop>!Window.IsActive(weather)</stop>
+		<onstart>RunScript(script.skin.madnox,action=moon_phase)</onstart>
+	</timer>
+</timers>
