@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Colour picker (script.skin.madnox color_loader.py). Skin colours save with Skin.SetString; with setting=<kodi setting>
+     (Window(Home).Property(ColorPickerSetting)) the script saves Kodi's subtitle colours through JSON-RPC instead.
+     Classic / Modern: Includes_ColorPickerModern.xml (Skin.HasSetting(ColorPickerModern)). Control ids are the script's contract. -->
+<window type="dialog" id="1104">
+	<defaultcontrol>9</defaultcontrol>
+	<controls>
+		<control type="group">
+			<!-- SOLID BACKGROUND TO PREVENT TEXT BLEED-THROUGH -->
+			<control type="image">
+				<width>1253</width>
+				<height>855</height>
+				<!-- Use the skin's native dialog shape with an opaque color to block bleed-through perfectly -->
+				<texture colordiffuse="FF080808" border="40">$VAR[DialogStyleVar]</texture>
+				<!-- Classic only: Modern glass is meant to be semi-translucent -->
+				<visible>!$EXP[ColorPickerModern]</visible>
+				<animation effect="fade" time="400" condition="$EXP[MotionNotStill]">WindowOpen</animation>
+			</control>
+
+			<include content="DialogBackground">
+				<description>Window Header Label</description>
+				<param name="width" value="1253" />
+				<param name="height" value="855" />
+				<param name="id">1</param>
+				<param name="diffusetexture">diffuse/rounded10-877x470.png</param>
+			</include>
+
+			<!-- Modern: back light tinted with the colour being looked at (after the dialog's full-screen dim, under the glass) -->
+			<include>ColorPickerModernGlow</include>
+
+			<!-- Modern: glass panel, grid card, kicker + title (color_loader.py splits DialogTitle at the colon) -->
+			<include content="ColorPickerModernPanel">
+				<param name="kicker">$INFO[Window.Property(PickerKicker)]</param>
+				<param name="title">$INFO[Window.Property(PickerTitle)]</param>
+			</include>
+
+			<!-- Set Dialog Title -->
+			<control type="label">
+				<top>30</top>
+				<left>25</left>
+				<width>1200</width>
+				<height>50</height>
+				<align>left</align>
+				<label>$INFO[Window(Home).Property(DialogTitle)]</label>
+				<visible>!Window.IsVisible(DialogColorPicker.xml)</visible>
+				<visible>!$EXP[ColorPickerModern]</visible>
+				<include>SettingsLabel</include>
+			</control>
+
+			<control type="image">
+				<left>1052</left>
+				<top>14</top>
+				<width>161.5</width>
+				<height>86</height>
+				<aspectratio>keep</aspectratio>
+				<texture>icons/logo.png</texture>
+			</control>
+
+			<!-- Left Side Panel -->
+			<control type="grouplist" id="9">
+				<left>20</left>
+				<top>90</top>
+				<width>350</width>
+				<height>640</height>
+				<onright>6</onright>
+
+				<control type="group">
+					<width>350</width>
+					<height>75</height>
+					<include content="ColorPickerPill">
+						<param name="id">7</param>
+					</include>
+					<control type="button" id="7">
+						<onup>SetFocus(3203)</onup>
+						<ondown condition="[!String.IsEmpty(Window(Home).Property(Reset.Color)) | $EXP[ColorPickerKodiSetting]]">SetFocus(3010)</ondown>
+						<ondown condition="![!String.IsEmpty(Window(Home).Property(Reset.Color)) | $EXP[ColorPickerKodiSetting]]">SetFocus(3030)</ondown>
+						<onright>SetFocus(6)</onright>
+						<description>Cancel Button</description>
+						<width>350</width>
+						<include>ColorPickerButton</include>
+						<label>$LOCALIZE[13012]</label>
+						<onclick>close</onclick>
+					</control>
+				</control>
+
+				<!-- Custom Color - Edit Manual (Kodi setting mode: the script opens the keyboard and saves via JSON-RPC) -->
+				<control type="group">
+					<width>350</width>
+					<height>75</height>
+					<visible>!String.IsEmpty(Window(Home).Property(Reset.Color)) | $EXP[ColorPickerKodiSetting]</visible>
+					<include content="ColorPickerPill">
+						<param name="id">3010</param>
+					</include>
+					<control type="button" id="3010">
+						<onup>SetFocus(7)</onup>
+						<ondown>SetFocus(3030)</ondown>
+						<onright>SetFocus(6)</onright>
+						<width>350</width>
+						<include>ColorPickerButton</include>
+						<label>$LOCALIZE[31425]</label>
+						<!-- <onclick>Dialog.Close(dialogcolorpicker)</onclick> -->
+						<onclick condition="!$EXP[ColorPickerKodiSetting]">Skin.SetString($INFO[Window(Home).Property(Reset.Color)])</onclick>
+					</control>
+				</control>
+
+				<!-- Choose color palette -->
+				<control type="group">
+					<width>350</width>
+					<height>75</height>
+					<include content="ColorPickerPill">
+						<param name="id">3030</param>
+					</include>
+					<control type="button" id="3030">
+						<onup condition="[!String.IsEmpty(Window(Home).Property(Reset.Color)) | $EXP[ColorPickerKodiSetting]]">SetFocus(3010)</onup>
+						<onup condition="![!String.IsEmpty(Window(Home).Property(Reset.Color)) | $EXP[ColorPickerKodiSetting]]">SetFocus(7)</onup>
+						<ondown>SetFocus(3011)</ondown>
+						<onright>SetFocus(6)</onright>
+						<width>350</width>
+						<include>ColorPickerButton</include>
+						<label>$LOCALIZE[424] [LOWERCASE]$LOCALIZE[31025][/LOWERCASE]</label>
+						<onclick>Skin.SetFile(mycolorfile,*.xml,special://home/addons/resource.images.skin.madnox/resources/colors/)</onclick>
+					</control>
+				</control>
+
+				<!-- None (reset) -->
+				<control type="group">
+					<width>350</width>
+					<height>75</height>
+					<include content="ColorPickerPill">
+						<param name="id">3011</param>
+					</include>
+					<control type="button" id="3011">
+						<onup>SetFocus(3030)</onup>
+						<ondown condition="!$EXP[ColorPickerKodiSetting]">SetFocus(3015)</ondown>
+						<ondown condition="$EXP[ColorPickerKodiSetting]">SetFocus(3200)</ondown>
+						<onright>SetFocus(6)</onright>
+						<width>350</width>
+						<include>ColorPickerButton</include>
+						<label>$LOCALIZE[571] / $LOCALIZE[13007]</label>
+						<onclick>Dialog.Close(dialogcolorpicker)</onclick>
+						<onclick condition="!$EXP[ColorPickerKodiSetting]">Skin.Reset($INFO[Window(Home).Property(Reset.Color)])</onclick>
+					</control>
+				</control>
+
+				<!-- Sliders group for opacity & RGB -->
+				<control type="group" id="3017">
+					<orientation>horizontal</orientation>
+					<top>460</top>
+
+					<!-- Modern focus pills (faint) -->
+					<include content="ColorPickerSliderPill">
+						<param name="id">3015</param>
+						<param name="top">0</param>
+					</include>
+					<include content="ColorPickerSliderPill">
+						<param name="id">3200</param>
+						<param name="top">45</param>
+					</include>
+					<include content="ColorPickerSliderPill">
+						<param name="id">3201</param>
+						<param name="top">90</param>
+					</include>
+					<include content="ColorPickerSliderPill">
+						<param name="id">3202</param>
+						<param name="top">135</param>
+					</include>
+
+					<!-- Modern channel tracks (the slider's own dark bar is hidden in Modern) -->
+					<control type="image">
+						<left>24</left>
+						<top>19</top>
+						<width>124</width>
+						<height>7</height>
+						<texture colordiffuse="FFE8ECF0">colors/white.png</texture>
+						<animation effect="fade" start="80" end="80" time="0" condition="true">Conditional</animation>
+						<visible>$EXP[ColorPickerModern] + [!$EXP[ColorPickerKodiSetting]]</visible>
+					</control>
+					<control type="image">
+						<left>24</left>
+						<top>64</top>
+						<width>124</width>
+						<height>7</height>
+						<texture colordiffuse="FFFF5A5A">colors/white.png</texture>
+						<animation effect="fade" start="80" end="80" time="0" condition="true">Conditional</animation>
+						<visible>$EXP[ColorPickerModern] + [true]</visible>
+					</control>
+					<control type="image">
+						<left>24</left>
+						<top>109</top>
+						<width>124</width>
+						<height>7</height>
+						<texture colordiffuse="FF45D870">colors/white.png</texture>
+						<animation effect="fade" start="80" end="80" time="0" condition="true">Conditional</animation>
+						<visible>$EXP[ColorPickerModern] + [true]</visible>
+					</control>
+					<control type="image">
+						<left>24</left>
+						<top>154</top>
+						<width>124</width>
+						<height>7</height>
+						<texture colordiffuse="FF5A96FF">colors/white.png</texture>
+						<animation effect="fade" start="80" end="80" time="0" condition="true">Conditional</animation>
+						<visible>$EXP[ColorPickerModern] + [true]</visible>
+					</control>
+
+					<!-- Opacity Slider (hidden for Kodi settings: Kodi has its own opacity setting per subtitle colour) -->
+					<control type="slider" id="3015">
+						<top>0</top>
+						<left>10</left>
+						<width>152</width>
+						<texturesliderbar border="15" colordiffuse="$VAR[ColorPickerBarAVar]">buttons/slider-back.png</texturesliderbar>
+						<include>DialogInlineButton45</include>
+						<visible>!$EXP[ColorPickerKodiSetting]</visible>
+						<onup>SetFocus(3011)</onup>
+						<ondown>SetFocus(3200)</ondown>
+					</control>
+
+					<!-- Red Slider -->
+					<control type="slider" id="3200">
+						<top>45</top>
+						<left>10</left>
+						<width>152</width>
+						<texturesliderbar border="15" colordiffuse="$VAR[ColorPickerBarRVar]">buttons/slider-back.png</texturesliderbar>
+						<include>DialogInlineButton45</include>
+						<onup condition="!$EXP[ColorPickerKodiSetting]">SetFocus(3015)</onup>
+						<onup condition="$EXP[ColorPickerKodiSetting]">SetFocus(3011)</onup>
+						<ondown>SetFocus(3201)</ondown>
+					</control>
+
+					<!-- Green Slider -->
+					<control type="slider" id="3201">
+						<top>90</top>
+						<left>10</left>
+						<width>152</width>
+						<texturesliderbar border="15" colordiffuse="$VAR[ColorPickerBarGVar]">buttons/slider-back.png</texturesliderbar>
+						<include>DialogInlineButton45</include>
+						<onup>SetFocus(3200)</onup>
+						<ondown>SetFocus(3202)</ondown>
+					</control>
+
+					<!-- Blue Slider -->
+					<control type="slider" id="3202">
+						<top>135</top>
+						<left>10</left>
+						<width>152</width>
+						<texturesliderbar border="15" colordiffuse="$VAR[ColorPickerBarBVar]">buttons/slider-back.png</texturesliderbar>
+						<include>DialogInlineButton45</include>
+						<onup>SetFocus(3201)</onup>
+						<ondown>SetFocus(3203)</ondown>
+					</control>
+
+					<!-- Modern Apply pill: glass at rest, highlight when focused -->
+					<control type="image">
+						<left>8</left>
+						<top>180</top>
+						<width>334</width>
+						<height>44</height>
+						<texture border="20" colordiffuse="1AFFFFFF">buttons/modern-chip.png</texture>
+						<visible>$EXP[ColorPickerModern] + !Control.HasFocus(3203)</visible>
+					</control>
+					<control type="image">
+						<left>8</left>
+						<top>180</top>
+						<width>334</width>
+						<height>44</height>
+						<texture border="20" colordiffuse="$VAR[PanelHighlightColorVar]">buttons/modern-chip.png</texture>
+						<visible>$EXP[ColorPickerModern] + Control.HasFocus(3203)</visible>
+					</control>
+
+					<!-- Apply Button -->
+					<control type="button" id="3203">
+						<top>180</top>
+						<width>350</width>
+						<texturefocus border="2" colordiffuse="$VAR[ColorPickerBtnFocusDiffuseVar]">buttons/list-select-focus.png</texturefocus>
+						<texturenofocus border="2" colordiffuse="$VAR[ColorPickerBtnNoFocusDiffuseVar]">buttons/list-select-nofocus.png</texturenofocus>
+						<include>DialogInlineButton45</include>
+						<label>$VAR[ColorPickerApplyLabelVar]</label>
+						<align>center</align>
+						<onup>SetFocus(3202)</onup>
+						<ondown>SetFocus(7)</ondown>
+						<onright>SetFocus(6)</onright>
+						<onclick condition="!$EXP[ColorPickerKodiSetting]">Skin.SetString($INFO[Window(Home).Property(Reset.Color)],$VAR[Def_Percent_To_Hex_Color])</onclick>
+						<onclick condition="!$EXP[ColorPickerKodiSetting]">SetProperty(ActiveControlPanelNameValue,$VAR[Def_Percent_To_Hex_Color],Home)</onclick>
+						<onclick>SetFocus(3203)</onclick>
+					</control>
+				</control>
+
+				<!-- Opacity Slider Focus Label -->
+				<control type="group">
+					<height>45</height>
+					<control type="label">
+						<visible>Control.HasFocus(3015)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>152</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3015),,]</label>
+					</control>
+					<control type="label">
+						<visible>!Control.HasFocus(3015)</visible>
+						<visible>!$EXP[ColorPickerModern] + !$EXP[ColorPickerKodiSetting]</visible>
+						<width>152</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3015),,]</label>
+					</control>
+					<include content="ColorPickerValueChip">
+						<param name="id">3015</param>
+						<param name="visible">!$EXP[ColorPickerKodiSetting]</param>
+					</include>
+					<control type="label">
+						<top>-5</top>
+						<left>250</left>
+						<width>100</width>
+						<textoffsetx>6</textoffsetx>
+						<label>$LOCALIZE[31426]</label>
+						<align>left</align>
+						<visible>!$EXP[ColorPickerKodiSetting]</visible>
+					</control>
+				</control>
+
+				<!-- Red Slider Focus Label -->
+				<control type="group">
+					<top>45</top>
+					<height>45</height>
+					<control type="label">
+						<visible>Control.HasFocus(3200)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>152</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3200),,]</label>
+					</control>
+					<control type="label">
+						<visible>!Control.HasFocus(3200)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>152</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3200),,]</label>
+					</control>
+					<include content="ColorPickerValueChip">
+						<param name="id">3200</param>
+					</include>
+					<control type="label">
+						<top>-5</top>
+						<left>250</left>
+						<width>100</width>
+						<textoffsetx>6</textoffsetx>
+						<label>$LOCALIZE[13343]</label>
+						<align>left</align>
+					</control>
+				</control>
+
+				<!-- Green Slider Focus Label -->
+				<control type="group">
+					<top>45</top>
+					<height>45</height>
+					<control type="label">
+						<visible>Control.HasFocus(3201)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>152</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3201),,]</label>
+					</control>
+					<control type="label">
+						<visible>!Control.HasFocus(3201)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>152</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3201),,]</label>
+					</control>
+					<include content="ColorPickerValueChip">
+						<param name="id">3201</param>
+					</include>
+					<control type="label">
+						<top>-5</top>
+						<left>250</left>
+						<width>110</width>
+						<textoffsetx>6</textoffsetx>
+						<label>$LOCALIZE[13341]</label>
+						<align>left</align>
+					</control>
+				</control>
+
+				<!-- Blue Slider Focus Label -->
+				<control type="group">
+					<top>45</top>
+					<height>45</height>
+					<control type="label">
+						<visible>Control.HasFocus(3202)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>252</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelFocusTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3202),,]</label>
+					</control>
+					<control type="label">
+						<visible>!Control.HasFocus(3202)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<width>252</width>
+						<height>40</height>
+						<left>170</left>
+						<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+						<label>$INFO[Control.Getlabel(3202),,]</label>
+					</control>
+					<include content="ColorPickerValueChip">
+						<param name="id">3202</param>
+					</include>
+					<control type="label">
+						<top>-5</top>
+						<left>250</left>
+						<width>110</width>
+						<textoffsetx>6</textoffsetx>
+						<label>$LOCALIZE[762]</label>
+						<align>left</align>
+					</control>
+				</control>
+
+				<!-- Live Preview Switch Between Slider & Color Picker Palette -->
+				<control type="group">
+					<width>134</width>
+					<control type="label">
+						<!-- This Label Is Static And Always Visible -->
+						<width>78</width>
+						<top>57</top>
+						<left>150</left>
+						<height>45</height>
+						<font>Font25_Cond</font>
+						<align>right</align>
+						<label>$LOCALIZE[31428]:</label>
+						<visible>!$EXP[ColorPickerModern]</visible>
+					</control>
+
+					<!-- == STATE 1: Show focused color from the panel (ID=6) == -->
+					<!-- This Group Is Only Visible When The Color Panel Has Focus -->
+					<control type="group">
+						<visible>Control.HasFocus(6)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<control type="image">
+							<top>57</top>
+							<height>45</height>
+							<left>42</left>
+							<texture colordiffuse="$INFO[Container(6).ListItem.Label2]">colors/white.png</texture>
+						</control>
+						<control type="label">
+							<width>164</width>
+							<top>57</top>
+							<left>235</left>
+							<height>45</height>
+							<font>Font25_Cond</font>
+							<align>left</align>
+							<label>[COLOR $VAR[PanelTextColorVar]][UPPERCASE]#$INFO[Container(6).ListItem.Label2][/UPPERCASE][/COLOR]</label>
+						</control>
+					</control>
+
+					<!-- == STATE 2: Show color from the ARGB sliders == -->
+					<!-- This Group Is Only Visible When The Color Panel Does Not Have Focus -->
+					<control type="group">
+						<visible>!Control.HasFocus(6)</visible>
+						<visible>!$EXP[ColorPickerModern]</visible>
+						<control type="image">
+							<top>57</top>
+							<height>45</height>
+							<left>42</left>
+							<texture colordiffuse="$VAR[Def_Percent_To_Hex_Color]">colors/white.png</texture>
+						</control>
+						<control type="label">
+							<width>164</width>
+							<top>57</top>
+							<left>235</left>
+							<height>45</height>
+							<font>Font25_Cond</font>
+							<align>left</align>
+							<label>[COLOR $VAR[PanelTextColorVar]]#$VAR[Def_Percent_To_Hex_Color][/COLOR]</label>
+						</control>
+					</control>
+
+					<!-- Modern: Now / New card (swatches, or subtitle sample lines for a Kodi setting) -->
+					<include>ColorPickerModernNowNew</include>
+				</control>
+
+				<!-- Applied Color Preview -->
+				<control type="group">
+					<width>134</width>
+					<visible>!$EXP[ColorPickerModern]</visible>
+					<control type="image">
+						<top>107</top>
+						<height>45</height>
+						<left>42</left>
+						<texture colordiffuse="$INFO[Window.Property(ColorSelectedPicker)]">colors/white.png</texture>
+					</control>
+					<control type="label">
+						<width>78</width>
+						<top>107</top>
+						<left>150</left>
+						<height>45</height>
+						<font>Font25_Cond</font>
+						<align>right</align>
+						<label>$LOCALIZE[31427]:</label>
+					</control>
+					<control type="label">
+						<width>164</width>
+						<top>107</top>
+						<left>235</left>
+						<height>45</height>
+						<font>Font25_Cond</font>
+						<align>left</align>
+						<!-- Classic fix 2026-10-05: "Default" instead of "#Default" -->
+						<label>[COLOR $VAR[PanelTextColorVar]]$VAR[ColorPickerAppliedLabelVar][/COLOR]</label>
+					</control>
+				</control>
+			</control>
+
+			<!-- Vertical Line Divider -->
+			<control type="image">
+				<top>90</top>
+				<left>370</left>
+				<bottom>121</bottom>
+				<width>4</width>
+				<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/line-vertical.png</texture>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<control type="image">
+				<bottom>120</bottom>
+				<left>0</left>
+				<right>20</right>
+				<height>170</height>
+				<texture border="30" colordiffuse="$VAR[PanelListSeparatorColorVar]">buttons/list-select-nofocus.png</texture>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<!-- The Panel That Shows Colors In A Grid -->
+			<control type="panel" id="6">
+				<left>391</left>
+				<top>110</top>
+				<width>804</width>
+				<height>588</height>
+				<pagecontrol>60</pagecontrol>
+				<onleft>9</onleft>
+				<ondown>3040</ondown>
+				<include>ContainerScrollTime</include>
+				<preloaditems>4</preloaditems>
+				<itemgap>0</itemgap>
+				<autoscroll>false</autoscroll>
+				<itemlayout height="84" width="84" condition="!Skin.HasSetting(ColorPickerModern)">
+					<control type="image">
+						<width>84</width>
+						<height>84</height>
+						<bordersize>1</bordersize>
+						<texture colordiffuse="$INFO[ListItem.Label2]">colors/white.png</texture>
+					</control>
+				</itemlayout>
+				<focusedlayout height="84" width="84" condition="!Skin.HasSetting(ColorPickerModern)">
+					<control type="group">
+						<animation effect="zoom" time="200" tween="sine" easing="inout" start="100" end="124" center="auto" condition="$EXP[MotionFull]">Focus</animation>
+						<!-- Classic fix 2026-10-05: a thin white line inside the black border, so a focused black swatch shows -->
+						<control type="image">
+							<width>84</width>
+							<height>84</height>
+							<texture colordiffuse="FFFFFFFF">colors/white.png</texture>
+							<bordertexture border="5">colors/black.png</bordertexture>
+							<bordersize>5</bordersize>
+						</control>
+						<control type="image">
+							<left>7</left>
+							<top>7</top>
+							<width>70</width>
+							<height>70</height>
+							<texture colordiffuse="$INFO[ListItem.Label2]">colors/white.png</texture>
+						</control>
+					</control>
+				</focusedlayout>
+				<include>ColorPickerModernLayouts</include>
+			</control>
+
+			<control type="label">
+				<description>Color palette filename and page counter</description>
+				<bottom>70</bottom>
+				<right>60</right>
+				<width>460</width>
+				<height>50</height>
+				<align>right</align>
+				<font>Font25_Cond</font>
+				<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				<label>$INFO[Container(6).NumItems,, $LOCALIZE[14078]]$INFO[Container(6).CurrentPage, - $LOCALIZE[31000] (]$INFO[Container(6).NumPages,/,)]</label>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<control type="label">
+				<description>Selected color label</description>
+				<bottom>70</bottom>
+				<left>60</left>
+				<width>900</width>
+				<height>50</height>
+				<font>Font25_Cond</font>
+				<label>$LOCALIZE[31044]: [COLOR $VAR[PanelTextColorVar]]$VAR[ColorSelectedPicker][/COLOR]</label>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<control type="image">
+				<bottom>68</bottom>
+				<left>20</left>
+				<right>20</right>
+				<height>170</height>
+				<texture border="30" colordiffuse="$VAR[PanelListSeparatorColorVar]">buttons/list-select-nofocus.png</texture>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<control type="image">
+				<top>90</top>
+				<left>1166</left>
+				<bottom>121</bottom>
+				<width>4</width>
+				<texture colordiffuse="$VAR[PanelListSeparatorColorVar]">panels/line-vertical.png</texture>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<control type="label">
+				<description>Palette selected filename and path label</description>
+				<bottom>20</bottom>
+				<left>60</left>
+				<width>930</width>
+				<height>50</height>
+				<font>Font25_Cond</font>
+				<textcolor>$VAR[PanelSubTextColorVar]</textcolor>
+				<label>[COLOR $VAR[PanelSubTextColorVar]]$LOCALIZE[31048]:[/COLOR] [COLOR $VAR[PanelTextColorVar]]$INFO[Skin.String(mycolorfile)][/COLOR]</label>
+				<visible>!$EXP[ColorPickerModern]</visible>
+			</control>
+
+			<!-- Modern footer: swatch, name, hex / alpha chips, palette + page, where the colour is saved -->
+			<include>ColorPickerModernFooter</include>
+
+			<!-- Classic | Modern toggle (Includes_ColorPickerModern.xml) -->
+			<include>ColorPickerStyleToggle</include>
+
+			<control type="scrollbar" id="60">
+				<onleft>9</onleft>
+				<onright>6</onright>
+				<left>1148</left>
+				<include>DialogScrollBar</include>
+			</control>
+		</control>
+	</controls>
+</window>
